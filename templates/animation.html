@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动画沙盒 · 模板</title>
+<!--
+  animation.html
+  用途：调一个 transition 的 duration / easing / 距离，调到对了为止。
+  必带"Copy CSS"出口，让用户拿走最终的 transition 字符串。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         font-size: 16px; line-height: 1.55; color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --info: #5C7CA3; --success: #788C5D;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  .container { max-width: 920px; margin: 0 auto; padding: 48px 32px 96px; }
+  code { font-family: var(--font-mono); font-size: 0.92em;
+         background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+
+  header.page { margin-bottom: 32px; display: flex;
+                justify-content: space-between; align-items: baseline;
+                flex-wrap: wrap; gap: 12px; }
+  header.page h1 { font-size: 22px; font-weight: 500; margin: 0;
+                   letter-spacing: -0.005em; }
+  header.page p { color: var(--gray-700); margin: 0; font-size: 14px; }
+
+  /* ---- stage ---- */
+  .stage {
+    position: relative; height: 200px; padding: 40px;
+    background: var(--gray-100); border-radius: 16px;
+    border: 1px solid var(--gray-300);
+    overflow: hidden; margin-bottom: 24px;
+  }
+  .ball {
+    position: absolute; top: 50%; left: 40px;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--clay); transform: translateY(-50%) translateX(0);
+    box-shadow: 0 4px 12px rgba(217, 119, 87, 0.3);
+    /* transition is set by JS */
+  }
+  .stage .markers {
+    position: absolute; left: 40px; right: 40px; bottom: 24px;
+    display: flex; justify-content: space-between;
+    color: var(--gray-500); font-family: var(--font-mono); font-size: 12px;
+  }
+
+  /* ---- controls ---- */
+  .controls {
+    background: var(--white); border: 1px solid var(--gray-300);
+    border-radius: 12px; padding: 20px 24px;
+    display: grid; gap: 16px;
+  }
+  .ctrl { display: grid; grid-template-columns: 110px 1fr 80px;
+          gap: 16px; align-items: center; }
+  .ctrl label { color: var(--gray-700); font-size: 14px; font-weight: 500; }
+  .ctrl input[type="range"] { width: 100%; accent-color: var(--clay); }
+  .ctrl select {
+    padding: 6px 10px; border: 1px solid var(--gray-300); border-radius: 6px;
+    background: var(--white); font-size: 13px; font-family: var(--font-mono);
+  }
+  .ctrl output {
+    font-family: var(--font-mono); font-size: 13px;
+    color: var(--slate); text-align: right;
+  }
+  .ctrl-checkbox { display: flex; gap: 8px; align-items: center; }
+  .ctrl-checkbox label { font-size: 14px; cursor: pointer; }
+
+  /* ---- output ---- */
+  .output-row {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    margin-top: 24px;
+  }
+  .css-output {
+    flex: 1; min-width: 260px;
+    padding: 12px 16px; background: var(--slate); color: #f9f5f0;
+    border-radius: 8px; font-family: var(--font-mono); font-size: 13px;
+    overflow-x: auto; white-space: nowrap;
+  }
+  .css-output .prop { color: #ef9d77; }
+  .css-output .val  { color: #c0d0a8; }
+
+  .btn {
+    padding: 10px 16px; background: var(--clay); color: white;
+    border: none; border-radius: 8px;
+    font-weight: 500; cursor: pointer; font-size: 14px;
+  }
+  .btn:hover { background: #c46748; }
+  .btn.ghost { background: transparent; color: var(--slate);
+               border: 1px solid var(--gray-300); }
+  .btn.ghost:hover { background: var(--gray-100); }
+
+  /* ---- presets ---- */
+  .presets {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px;
+    padding-top: 24px; border-top: 1px solid var(--gray-300);
+  }
+  .presets > span { font-size: 13px; color: var(--gray-700);
+                     align-self: center; margin-right: 4px; }
+  .preset-btn {
+    padding: 6px 10px; background: var(--white);
+    border: 1px solid var(--gray-300); border-radius: 6px;
+    font-size: 12px; font-family: var(--font-mono); cursor: pointer;
+    color: var(--gray-700);
+  }
+  .preset-btn:hover { border-color: var(--clay); color: var(--slate); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="page">
+    <div>
+      <h1>[动画名称，例如 "Card slide-in transition"]</h1>
+      <p>[一句上下文：例如 "Tune for the new task-card insertion animation. Tries the 'enter' direction; 'exit' uses the same curve mirrored."]</p>
+    </div>
+  </header>
+
+  <!-- stage -->
+  <div class="stage">
+    <div class="ball" id="ball"></div>
+    <div class="markers"><span>0</span><span id="dist-marker">400px</span></div>
+  </div>
+
+  <!-- controls -->
+  <div class="controls">
+    <div class="ctrl">
+      <label for="dur">Duration</label>
+      <input type="range" id="dur" min="100" max="2000" step="50" value="600">
+      <output id="dur-out">600ms</output>
+    </div>
+    <div class="ctrl">
+      <label for="dist">Distance</label>
+      <input type="range" id="dist" min="100" max="600" step="20" value="400">
+      <output id="dist-out">400px</output>
+    </div>
+    <div class="ctrl">
+      <label for="ease">Easing</label>
+      <select id="ease">
+        <option value="cubic-bezier(.4, 0, .2, 1)">cubic-bezier(.4, 0, .2, 1) · standard</option>
+        <option value="cubic-bezier(.34, 1.56, .64, 1)">cubic-bezier(.34, 1.56, .64, 1) · back-out</option>
+        <option value="cubic-bezier(.68, -0.55, .27, 1.55)">cubic-bezier(.68, -0.55, .27, 1.55) · bouncy</option>
+        <option value="cubic-bezier(.5, 0, .75, 0)">cubic-bezier(.5, 0, .75, 0) · sharp-in</option>
+        <option value="cubic-bezier(.25, 1, .5, 1)">cubic-bezier(.25, 1, .5, 1) · expo-out</option>
+        <option value="ease-in-out">ease-in-out</option>
+        <option value="ease-out">ease-out</option>
+        <option value="linear">linear</option>
+      </select>
+      <output></output>
+    </div>
+    <div class="ctrl-checkbox" style="grid-template-columns:none">
+      <input type="checkbox" id="loop" checked>
+      <label for="loop">Loop forever (1s pause between)</label>
+    </div>
+  </div>
+
+  <!-- output -->
+  <div class="output-row">
+    <div class="css-output">
+      <span class="prop">transition</span>: <span class="prop">transform</span> <span class="val" id="css-dur">600ms</span> <span class="val" id="css-ease">cubic-bezier(.4, 0, .2, 1)</span>;
+    </div>
+    <button class="btn" id="play">▶ Play once</button>
+    <button class="btn ghost" id="copy">Copy CSS</button>
+  </div>
+
+  <!-- presets -->
+  <div class="presets">
+    <span>Presets:</span>
+    <button class="preset-btn" data-preset="material">Material standard</button>
+    <button class="preset-btn" data-preset="ios">iOS spring</button>
+    <button class="preset-btn" data-preset="snappy">Snappy 200ms</button>
+    <button class="preset-btn" data-preset="bouncy">Bouncy 800ms</button>
+    <button class="preset-btn" data-preset="gentle">Gentle 1.2s</button>
+  </div>
+
+</div>
+
+<script>
+  const ball = document.getElementById('ball');
+  const dur  = document.getElementById('dur');
+  const dist = document.getElementById('dist');
+  const ease = document.getElementById('ease');
+  const loop = document.getElementById('loop');
+  const durOut  = document.getElementById('dur-out');
+  const distOut = document.getElementById('dist-out');
+  const distMarker = document.getElementById('dist-marker');
+  const cssDur  = document.getElementById('css-dur');
+  const cssEase = document.getElementById('css-ease');
+
+  let pos = 0; // current x in px
+  let loopTimer = null;
+
+  function syncOutput() {
+    durOut.textContent  = dur.value + 'ms';
+    distOut.textContent = dist.value + 'px';
+    distMarker.textContent = dist.value + 'px';
+    cssDur.textContent = dur.value + 'ms';
+    cssEase.textContent = ease.value;
+  }
+
+  function play() {
+    pos = (pos === 0) ? +dist.value : 0;
+    ball.style.transition = `transform ${dur.value}ms ${ease.value}`;
+    ball.style.transform = `translateY(-50%) translateX(${pos}px)`;
+  }
+
+  function startLoop() {
+    if (loopTimer) clearInterval(loopTimer);
+    if (!loop.checked) return;
+    play();
+    loopTimer = setInterval(play, +dur.value + 1000);
+  }
+
+  [dur, dist, ease].forEach(el => el.addEventListener('input', () => {
+    syncOutput();
+    if (loop.checked) startLoop();
+  }));
+  loop.addEventListener('change', () => {
+    if (loop.checked) startLoop();
+    else if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+  });
+
+  document.getElementById('play').onclick = () => {
+    if (loopTimer) { clearInterval(loopTimer); loopTimer = null; loop.checked = false; }
+    play();
+  };
+
+  document.getElementById('copy').onclick = async (e) => {
+    const css = `transition: transform ${dur.value}ms ${ease.value};`;
+    try {
+      await navigator.clipboard.writeText(css);
+      const old = e.target.textContent;
+      e.target.textContent = 'Copied ✓';
+      setTimeout(() => e.target.textContent = old, 1500);
+    } catch (err) {
+      e.target.textContent = 'Press Ctrl+C';
+    }
+  };
+
+  // Presets
+  const presets = {
+    material: { dur: 300,  ease: 'cubic-bezier(.4, 0, .2, 1)' },
+    ios:      { dur: 500,  ease: 'cubic-bezier(.34, 1.56, .64, 1)' },
+    snappy:   { dur: 200,  ease: 'cubic-bezier(.5, 0, .75, 0)' },
+    bouncy:   { dur: 800,  ease: 'cubic-bezier(.68, -0.55, .27, 1.55)' },
+    gentle:   { dur: 1200, ease: 'cubic-bezier(.25, 1, .5, 1)' },
+  };
+  document.querySelectorAll('.preset-btn').forEach(b => b.onclick = () => {
+    const p = presets[b.dataset.preset];
+    dur.value = p.dur; ease.value = p.ease;
+    syncOutput();
+    if (loop.checked) startLoop();
+    else play();
+  });
+
+  syncOutput();
+  startLoop();
+</script>
+</body>
+</html>

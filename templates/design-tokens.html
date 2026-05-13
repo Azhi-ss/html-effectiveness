@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设计系统参考 · 模板</title>
+<!--
+  design-tokens.html
+  用途：从 repo 提取的 design tokens 一页参考——色板 / 字号 / 间距 / 圆角 / 阴影 / 核心组件。
+  替换：[...] 占位、所有 hex 值、字号 scale 名称、变量名前缀。
+  顶栏含 light/dark 切换。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         font-size: 16px; line-height: 1.55; color: var(--fg);
+         background: var(--bg); -webkit-font-smoothing: antialiased;
+         transition: background 0.2s, color 0.2s; }
+
+  /* light theme (default) */
+  :root {
+    --bg: #FAF9F5; --fg: #141413;
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5; --oat: #E3DACC;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+    --r-xs: 4px; --r-sm: 8px; --r-md: 12px; --r-lg: 20px;
+    --shadow-sm: 0 1px 2px rgba(20, 20, 19, 0.06);
+    --shadow-md: 0 4px 10px rgba(20, 20, 19, 0.08);
+    --shadow-lg: 0 12px 28px rgba(20, 20, 19, 0.12);
+  }
+  :root[data-theme="dark"] {
+    --bg: #141413; --fg: #FAF9F5;
+    --white: #1c1c1a; --gray-100: #2a2a27; --gray-300: #3D3D3A;
+    --gray-500: #87867F; --gray-700: #BDBBB1;
+  }
+  code { font-family: var(--font-mono); font-size: 0.88em;
+         background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+
+  .container { max-width: 1080px; margin: 0 auto; padding: 40px 32px 96px; }
+
+  header.bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 24px; margin-bottom: 40px;
+    border-bottom: 1px solid var(--gray-300);
+  }
+  header.bar h1 { font-size: 22px; font-weight: 500; margin: 0;
+                  letter-spacing: -0.005em; }
+  header.bar .meta { color: var(--gray-500); font-size: 13px;
+                     font-family: var(--font-mono); margin-top: 4px; }
+  .theme-toggle button {
+    padding: 6px 12px; background: transparent;
+    border: 1px solid var(--gray-300); border-radius: 6px;
+    color: var(--fg); cursor: pointer; font-size: 13px;
+    margin-left: 4px;
+  }
+  .theme-toggle button.active { background: var(--slate); color: var(--ivory);
+                                 border-color: var(--slate); }
+  :root[data-theme="dark"] .theme-toggle button.active {
+    background: var(--ivory); color: var(--slate); border-color: var(--ivory);
+  }
+
+  section.tokens { margin-bottom: 56px; }
+  section.tokens > h2 {
+    font-size: 13px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--gray-500); margin: 0 0 16px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--gray-300);
+  }
+  section.tokens .group-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--gray-700); margin: 24px 0 12px;
+  }
+  section.tokens .group-label:first-child { margin-top: 0; }
+
+  /* ---- color palette ---- */
+  .palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 720px) { .palette { grid-template-columns: repeat(2, 1fr); } }
+  .swatch {
+    aspect-ratio: 4 / 3; padding: 16px; border-radius: 12px;
+    color: white; display: flex; flex-direction: column;
+    justify-content: flex-end; gap: 4px; font-size: 12px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .swatch.light-fg { color: var(--slate); }
+  .swatch .hex { font-family: var(--font-mono); font-weight: 600; font-size: 13px; }
+  .swatch .var { opacity: 0.7; font-family: var(--font-mono); font-size: 11px; }
+
+  /* ---- typography scale ---- */
+  .type-scale { display: grid; gap: 24px; }
+  .type-scale > div { display: grid; grid-template-columns: 1fr 220px;
+                       gap: 24px; align-items: baseline;
+                       padding-bottom: 16px; border-bottom: 1px solid var(--gray-300); }
+  .type-scale > div:last-child { border-bottom: none; }
+  .type-scale .sample { color: var(--fg); }
+  .type-scale .meta {
+    font-family: var(--font-mono); font-size: 12px; color: var(--gray-500);
+    text-align: right;
+  }
+  .type-scale .meta b { color: var(--fg); font-weight: 500; }
+
+  /* ---- spacing scale ---- */
+  .space-scale { display: grid; gap: 8px; }
+  .space-scale > div {
+    display: grid; grid-template-columns: 80px 1fr 120px;
+    gap: 16px; align-items: center; padding: 6px 0;
+  }
+  .space-scale .bar {
+    display: inline-block; height: 14px;
+    background: var(--clay); border-radius: 2px;
+  }
+  .space-scale .var { font-family: var(--font-mono); font-size: 12px;
+                       color: var(--gray-500); }
+  .space-scale .px { font-family: var(--font-mono); font-size: 12px;
+                      color: var(--fg); font-weight: 500; }
+
+  /* ---- radius ---- */
+  .radius-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .radius-row > div {
+    aspect-ratio: 1; background: var(--gray-100);
+    border: 1px solid var(--gray-300);
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 6px; font-size: 12px;
+    color: var(--gray-700);
+  }
+  .radius-row .px { font-family: var(--font-mono); font-weight: 500;
+                     color: var(--fg); }
+  .radius-row .var { font-family: var(--font-mono); font-size: 11px;
+                      color: var(--gray-500); }
+
+  /* ---- shadow ---- */
+  .shadow-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .shadow-row > div {
+    aspect-ratio: 16 / 9; background: var(--white);
+    border-radius: 12px; padding: 20px;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: 6px; font-size: 13px; color: var(--gray-700);
+  }
+  .shadow-row .var { font-family: var(--font-mono); font-weight: 500;
+                      color: var(--fg); }
+  .shadow-row .meta { font-family: var(--font-mono); font-size: 11px;
+                       color: var(--gray-500); }
+
+  /* ---- core components ---- */
+  .components { display: grid; gap: 24px; }
+  .components .row {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    padding: 20px; background: var(--white);
+    border: 1px solid var(--gray-300); border-radius: 12px;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; background: var(--slate); color: var(--white);
+    border: none; border-radius: 8px;
+    cursor: pointer; font-weight: 500; font-size: 14px;
+  }
+  .btn.ghost { background: transparent; color: var(--fg);
+               border: 1px solid var(--gray-300); }
+  .btn.primary { background: var(--clay); color: white; }
+  .btn.danger  { background: var(--danger); color: white; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 12px; font-weight: 500;
+    background: var(--gray-100); color: var(--gray-700);
+  }
+  .badge.success { background: rgba(120, 140, 93, 0.15); color: var(--success); }
+  .badge.warning { background: rgba(199, 142, 63, 0.15); color: var(--warning); }
+  .badge.danger  { background: rgba(176, 74, 74, 0.12);  color: var(--danger);  }
+  .badge.info    { background: rgba(92, 124, 163, 0.12); color: var(--info);    }
+
+  .input {
+    padding: 8px 12px; background: var(--white);
+    border: 1px solid var(--gray-300); border-radius: 8px;
+    font-size: 14px; color: var(--fg); width: 240px;
+  }
+  .input:focus { outline: 2px solid var(--clay); outline-offset: -1px;
+                  border-color: var(--clay); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="bar">
+    <div>
+      <h1>[Project name, e.g. Acme] — Design System Reference</h1>
+      <div class="meta">[Generated from packages/ui/tokens.ts · v3.4.0]</div>
+    </div>
+    <div class="theme-toggle">
+      <button data-theme="light" class="active">Light</button>
+      <button data-theme="dark">Dark</button>
+    </div>
+  </header>
+
+  <!-- ============ COLOR ============ -->
+  <section class="tokens">
+    <h2>Color</h2>
+
+    <div class="group-label">Primary</div>
+    <div class="palette">
+      <div class="swatch" style="background:#D97757">
+        <span class="hex">#D97757</span><span class="var">--clay</span>
+      </div>
+      <div class="swatch" style="background:#141413">
+        <span class="hex">#141413</span><span class="var">--slate</span>
+      </div>
+      <div class="swatch light-fg" style="background:#FAF9F5;border-color:#D1CFC5">
+        <span class="hex">#FAF9F5</span><span class="var">--ivory</span>
+      </div>
+      <div class="swatch light-fg" style="background:#E3DACC">
+        <span class="hex">#E3DACC</span><span class="var">--oat</span>
+      </div>
+    </div>
+
+    <div class="group-label">Neutral</div>
+    <div class="palette">
+      <div class="swatch light-fg" style="background:#FFFFFF;border-color:#D1CFC5">
+        <span class="hex">#FFFFFF</span><span class="var">--white</span>
+      </div>
+      <div class="swatch light-fg" style="background:#F0EEE6">
+        <span class="hex">#F0EEE6</span><span class="var">--gray-100</span>
+      </div>
+      <div class="swatch light-fg" style="background:#D1CFC5">
+        <span class="hex">#D1CFC5</span><span class="var">--gray-300</span>
+      </div>
+      <div class="swatch" style="background:#87867F">
+        <span class="hex">#87867F</span><span class="var">--gray-500</span>
+      </div>
+    </div>
+
+    <div class="group-label">Semantic</div>
+    <div class="palette">
+      <div class="swatch" style="background:#788C5D">
+        <span class="hex">#788C5D</span><span class="var">--success</span>
+      </div>
+      <div class="swatch" style="background:#C78E3F">
+        <span class="hex">#C78E3F</span><span class="var">--warning</span>
+      </div>
+      <div class="swatch" style="background:#B04A4A">
+        <span class="hex">#B04A4A</span><span class="var">--danger</span>
+      </div>
+      <div class="swatch" style="background:#5C7CA3">
+        <span class="hex">#5C7CA3</span><span class="var">--info</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TYPOGRAPHY ============ -->
+  <section class="tokens">
+    <h2>Typography</h2>
+    <div class="type-scale">
+      <div>
+        <p class="sample" style="font-size:48px;line-height:1.1;font-weight:500;margin:0;letter-spacing:-0.015em">Plan the week ahead</p>
+        <span class="meta"><b>Display</b><br>48 / 1.1 / 500</span>
+      </div>
+      <div>
+        <p class="sample" style="font-size:32px;line-height:1.2;font-weight:500;margin:0;letter-spacing:-0.01em">Plan the week ahead</p>
+        <span class="meta"><b>Heading 1</b><br>32 / 1.2 / 500</span>
+      </div>
+      <div>
+        <p class="sample" style="font-size:24px;line-height:1.3;font-weight:500;margin:0">Plan the week ahead</p>
+        <span class="meta"><b>Heading 2</b><br>24 / 1.3 / 500</span>
+      </div>
+      <div>
+        <p class="sample" style="font-size:16px;line-height:1.55;font-weight:430;margin:0">Review milestones, assign owners, and surface blockers before they cascade.</p>
+        <span class="meta"><b>Body</b><br>16 / 1.55 / 430</span>
+      </div>
+      <div>
+        <p class="sample" style="font-size:14px;line-height:1.5;font-weight:430;margin:0;color:var(--gray-700)">Review milestones, assign owners, and surface blockers before they cascade.</p>
+        <span class="meta"><b>Small</b><br>14 / 1.5 / 430</span>
+      </div>
+      <div>
+        <p class="sample" style="font-size:12px;line-height:1.4;font-weight:500;margin:0;text-transform:uppercase;letter-spacing:0.06em;color:var(--gray-500)">Updated 2 hours ago</p>
+        <span class="meta"><b>Caption</b><br>12 / 1.4 / 500</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SPACING ============ -->
+  <section class="tokens">
+    <h2>Spacing</h2>
+    <div class="space-scale">
+      <div><span class="px">4</span><span class="bar" style="width:4px"></span><span class="var">--sp-1</span></div>
+      <div><span class="px">8</span><span class="bar" style="width:8px"></span><span class="var">--sp-2</span></div>
+      <div><span class="px">12</span><span class="bar" style="width:12px"></span><span class="var">--sp-3</span></div>
+      <div><span class="px">16</span><span class="bar" style="width:16px"></span><span class="var">--sp-4</span></div>
+      <div><span class="px">24</span><span class="bar" style="width:24px"></span><span class="var">--sp-5</span></div>
+      <div><span class="px">32</span><span class="bar" style="width:32px"></span><span class="var">--sp-6</span></div>
+      <div><span class="px">48</span><span class="bar" style="width:48px"></span><span class="var">--sp-7</span></div>
+      <div><span class="px">64</span><span class="bar" style="width:64px"></span><span class="var">--sp-8</span></div>
+    </div>
+  </section>
+
+  <!-- ============ RADIUS ============ -->
+  <section class="tokens">
+    <h2>Radius</h2>
+    <div class="radius-row">
+      <div style="border-radius:4px"><span class="px">4px</span><span class="var">--r-xs</span></div>
+      <div style="border-radius:8px"><span class="px">8px</span><span class="var">--r-sm</span></div>
+      <div style="border-radius:12px"><span class="px">12px</span><span class="var">--r-md</span></div>
+      <div style="border-radius:20px"><span class="px">20px</span><span class="var">--r-lg</span></div>
+    </div>
+  </section>
+
+  <!-- ============ SHADOW ============ -->
+  <section class="tokens">
+    <h2>Elevation</h2>
+    <div class="shadow-row">
+      <div style="box-shadow:var(--shadow-sm)">
+        <span class="var">--shadow-sm</span>
+        <span class="meta">0 1px 2px / 6%</span>
+      </div>
+      <div style="box-shadow:var(--shadow-md)">
+        <span class="var">--shadow-md</span>
+        <span class="meta">0 4px 10px / 8%</span>
+      </div>
+      <div style="box-shadow:var(--shadow-lg)">
+        <span class="var">--shadow-lg</span>
+        <span class="meta">0 12px 28px / 12%</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COMPONENTS ============ -->
+  <section class="tokens">
+    <h2>Core Components</h2>
+    <div class="components">
+      <div class="row">
+        <button class="btn primary">[Create task]</button>
+        <button class="btn">[Save]</button>
+        <button class="btn ghost">[Cancel]</button>
+        <button class="btn danger">[Delete]</button>
+        <button class="btn ghost" disabled>[Disabled]</button>
+      </div>
+      <div class="row">
+        <input class="input" placeholder="[Search tasks...]" />
+        <input class="input" type="email" placeholder="[email@example.com]" />
+      </div>
+      <div class="row">
+        <span class="badge">Draft</span>
+        <span class="badge info">In review</span>
+        <span class="badge success">Done</span>
+        <span class="badge warning">Stale</span>
+        <span class="badge danger">Overdue</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  document.querySelectorAll('.theme-toggle button').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.theme-toggle button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      document.documentElement.dataset.theme = b.dataset.theme;
+    };
+  });
+</script>
+</body>
+</html>

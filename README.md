@@ -2,9 +2,11 @@
 
 > Agent Skill that teaches **Cursor** & **Claude Code** to output single-file HTML when the answer's shape is spatial, parallel, comparable, or interactive — instead of flattening everything into markdown.
 >
-> **9 categories** · **20 patterns** · **9 ready-to-use templates** · **single-file, zero-dependency**.
+> **9 categories** · **20 patterns** · **12 ready-to-use templates** · **single-file, zero-dependency**.
 >
 > Inspired by Thariq Shihipar's [_The unreasonable effectiveness of HTML_](https://thariqs.github.io/html-effectiveness/).
+
+> **Requires Node ≥ 16.7.0** (uses `fs.cpSync`).
 
 ## Why this exists
 
@@ -14,23 +16,33 @@ This skill teaches the agent to switch to a single-file HTML page at the right m
 
 ## Quick install
 
+The package isn't on the npm registry yet — until then, install **directly from GitHub** (works today, no setup):
+
 ```bash
 # Install for both Cursor and Claude Code (recommended)
-npx html-effectiveness --all
+npx -y github:Azhi-ss/html-effectiveness --all
 
 # Or pick one
-npx html-effectiveness --cursor   # → ~/.cursor/skills/html-effectiveness/
-npx html-effectiveness --claude   # → ~/.claude/skills/html-effectiveness/
+npx -y github:Azhi-ss/html-effectiveness --cursor   # → ~/.cursor/skills/html-effectiveness/
+npx -y github:Azhi-ss/html-effectiveness --claude   # → ~/.claude/skills/html-effectiveness/
 
 # Or install into the current project
-npx html-effectiveness --project .
+npx -y github:Azhi-ss/html-effectiveness --project .
 
 # Interactive (no flags) → asks where to install
-npx html-effectiveness
+npx -y github:Azhi-ss/html-effectiveness
 
 # Uninstall
-npx html-effectiveness --uninstall
+npx -y github:Azhi-ss/html-effectiveness --uninstall
 ```
+
+Pin to a specific version (after a release exists):
+
+```bash
+npx -y github:Azhi-ss/html-effectiveness#v0.2.1 --all
+```
+
+Once published to npm, the shorter form `npx html-effectiveness …` will work too.
 
 Restart your agent (Cursor / Claude Code) after install. The skill auto-activates when output should be spatial / parallel / interactive.
 
@@ -40,23 +52,31 @@ The installer copies `skills/` and `templates/` into:
 
 ```
 <target>/html-effectiveness/
-├── SKILL.md                ← main router (decision framework)
+├── SKILL.md                  ← main router (decision framework)
 ├── shared/
-│   ├── base.css            ← shared design tokens
-│   └── components.html     ← reusable HTML snippets
-├── 01-explore/SKILL.md     ← 9 sub-skills, one per category
+│   ├── base.css              ← shared design tokens
+│   └── components.html       ← reusable HTML snippets
+├── 01-explore/SKILL.md       ← 9 sub-skills, one per category
 ├── 02-review/SKILL.md
-├── …
+├── 03-design/SKILL.md
+├── 04-proto/SKILL.md
+├── 05-diagram/SKILL.md
+├── 06-slides/SKILL.md
+├── 07-research/SKILL.md
+├── 08-report/SKILL.md
 ├── 09-editor/SKILL.md
-└── templates/              ← 9 production-ready templates
+└── templates/                ← 12 production-ready templates
     ├── compare.html
     ├── plan.html
     ├── pr.html
     ├── diff.html
-    ├── status.html
-    ├── postmortem.html
+    ├── design-tokens.html
+    ├── animation.html
+    ├── flowchart.html
     ├── concept.html
     ├── slides.html
+    ├── status.html
+    ├── postmortem.html
     └── prompt.html
 ```
 
@@ -95,9 +115,9 @@ It only triggers when the output's _shape_ is spatial, parallel, comparable, int
 |---|---|---|
 | [`01-explore`](skills/01-explore/SKILL.md) | Multi-approach comparison · visual design directions · implementation plans | `compare.html` `plan.html` |
 | [`02-review`](skills/02-review/SKILL.md) | PR review (reviewer) · PR writeup (author) · module / call-stack maps | `pr.html` `diff.html` |
-| [`03-design`](skills/03-design/SKILL.md) | Design system reference · component variant contact-sheets | — |
-| [`04-proto`](skills/04-proto/SKILL.md) | Animation sandbox · clickable screen flow | — |
-| [`05-diagram`](skills/05-diagram/SKILL.md) | Inline-SVG figure sheets · annotated flowcharts / state machines | — |
+| [`03-design`](skills/03-design/SKILL.md) | Design system reference · component variant contact-sheets | `design-tokens.html` |
+| [`04-proto`](skills/04-proto/SKILL.md) | Animation sandbox · clickable screen flow | `animation.html` |
+| [`05-diagram`](skills/05-diagram/SKILL.md) | Annotated flowcharts / state machines · inline-SVG figure sheets | `flowchart.html` |
 | [`06-slides`](skills/06-slides/SKILL.md) | Keyboard-driven slide deck (no Keynote) | `slides.html` |
 | [`07-research`](skills/07-research/SKILL.md) | Feature explainer (TL;DR + tabs + FAQ) · interactive concept explainer | `concept.html` |
 | [`08-report`](skills/08-report/SKILL.md) | Weekly status report · incident postmortem | `status.html` `postmortem.html` |
@@ -127,26 +147,84 @@ wslview concept.html          # WSL
 explorer.exe concept.html     # Windows from WSL
 ```
 
-The templates marked with **interactive** (`concept.html`, `slides.html`, `prompt.html`, `diff.html`) work fully offline — `concept.html` has a live consistent-hashing ring you can add/remove nodes from; `prompt.html` has a working live-preview prompt editor with copy-to-clipboard.
+Several templates are fully **interactive** offline:
 
-## Manually installed via clone
+- `concept.html` — live consistent-hashing ring; add/remove nodes and watch keys re-shard
+- `animation.html` — transition tuner with duration / easing sliders, 5 presets, Copy CSS
+- `flowchart.html` — click any pipeline node to expand its run details + timing
+- `design-tokens.html` — light/dark toggle covering palette / type / spacing / radius / shadow
+- `slides.html` — keyboard-driven deck (←/→ navigate, `f` fullscreen)
+- `prompt.html` — live preview prompt editor with copy-to-clipboard
+- `diff.html` — PR review with risk map and inline reviewer notes
 
-If you'd rather skip `npx`:
+## Manual install (without `npx`)
+
+If you'd rather not run `npx`, you have two options.
+
+### Option A · clone-and-copy (simplest)
 
 ```bash
-# As a user-level skill
-git clone https://github.com/Azhi-ss/html-effectiveness.git \
-  ~/.cursor/skills/html-effectiveness
-
-# Or symlink so both clients share one source of truth
-git clone https://github.com/Azhi-ss/html-effectiveness.git ~/skills/html-effectiveness
-ln -s ~/skills/html-effectiveness/skills    ~/.cursor/skills/html-effectiveness
-ln -s ~/skills/html-effectiveness/skills    ~/.claude/skills/html-effectiveness
-ln -s ~/skills/html-effectiveness/templates ~/.cursor/skills/html-effectiveness/templates
-ln -s ~/skills/html-effectiveness/templates ~/.claude/skills/html-effectiveness/templates
+git clone https://github.com/Azhi-ss/html-effectiveness.git
+cd html-effectiveness
+node install.js --all          # same flags as `npx ... --all` above
 ```
 
-> The Skill files live under `skills/`, templates under `templates/`. The installer ensures `templates/` ends up alongside `skills/SKILL.md` so the relative `../templates/*.html` references in sub-skills resolve correctly. If you symlink manually, mirror that layout.
+### Option B · symlink for source-of-truth single point
+
+This is useful if you want pulling the repo to update both Cursor and Claude
+in place. The trick is that **the agent expects `templates/` to be a sibling
+of `SKILL.md`** under `<target>/html-effectiveness/`, but in this repo `templates/`
+sits at the **root**, not inside `skills/`. So we need to assemble the target
+directory by symlinking each piece.
+
+```bash
+# 1. Clone once into a stable location
+git clone https://github.com/Azhi-ss/html-effectiveness.git ~/skills/html-effectiveness
+
+# 2. Helper function that wires up one target
+install_html_effectiveness() {
+  local target=$1
+  local repo=$HOME/skills/html-effectiveness
+  mkdir -p "$target"
+  # Symlink every direct child of skills/ into <target>/
+  ln -sfn "$repo/skills/SKILL.md"      "$target/SKILL.md"
+  ln -sfn "$repo/skills/shared"        "$target/shared"
+  for dir in "$repo"/skills/[0-9][0-9]-*; do
+    ln -sfn "$dir" "$target/$(basename "$dir")"
+  done
+  # And templates/ from the repo root, so `../templates/*.html` refs resolve
+  ln -sfn "$repo/templates" "$target/templates"
+}
+
+install_html_effectiveness ~/.cursor/skills/html-effectiveness
+install_html_effectiveness ~/.claude/skills/html-effectiveness
+```
+
+Verify the layout (you should see `SKILL.md`, the nine `01-…` through `09-…`
+directories, `shared`, and `templates`):
+
+```bash
+$ ls -la ~/.cursor/skills/html-effectiveness/
+SKILL.md       -> /home/you/skills/html-effectiveness/skills/SKILL.md
+01-explore     -> /home/you/skills/html-effectiveness/skills/01-explore
+02-review      -> /home/you/skills/html-effectiveness/skills/02-review
+03-design      -> /home/you/skills/html-effectiveness/skills/03-design
+04-proto       -> /home/you/skills/html-effectiveness/skills/04-proto
+05-diagram     -> /home/you/skills/html-effectiveness/skills/05-diagram
+06-slides      -> /home/you/skills/html-effectiveness/skills/06-slides
+07-research    -> /home/you/skills/html-effectiveness/skills/07-research
+08-report      -> /home/you/skills/html-effectiveness/skills/08-report
+09-editor      -> /home/you/skills/html-effectiveness/skills/09-editor
+shared         -> /home/you/skills/html-effectiveness/skills/shared
+templates      -> /home/you/skills/html-effectiveness/templates
+```
+
+After this, `git -C ~/skills/html-effectiveness pull` updates both Cursor and Claude in one go.
+
+> **Don't** symlink `~/skills/html-effectiveness/skills` directly to
+> `~/.cursor/skills/html-effectiveness` — that misses the `templates/`
+> directory and writing the second symlink ends up creating it inside the
+> source repo, polluting your clone.
 
 ## Repository layout
 
@@ -172,24 +250,28 @@ html-effectiveness/
 │   ├── 08-report/SKILL.md    ← status & postmortem
 │   └── 09-editor/SKILL.md    ← drag/configure/prompt editors
 │
-└── templates/                ← 9 single-file ready-to-fork templates
+└── templates/                ← 12 single-file ready-to-fork templates
     ├── compare.html          ← 3-column approach comparison
     ├── plan.html             ← implementation plan / RFC
     ├── pr.html               ← PR writeup (author side)
     ├── diff.html             ← PR review (reviewer side, annotated diff)
-    ├── status.html           ← weekly engineering status
-    ├── postmortem.html       ← incident report / RCA
+    ├── design-tokens.html    ← design system reference (palette/type/spacing)
+    ├── animation.html        ← transition tuner (duration/easing slider, Copy CSS)
+    ├── flowchart.html        ← annotated SVG flowchart with click-to-detail
     ├── concept.html          ← interactive concept explainer (working ring viz)
     ├── slides.html           ← 6-slide keyboard deck
+    ├── status.html           ← weekly engineering status
+    ├── postmortem.html       ← incident report / RCA
     └── prompt.html           ← prompt tuner with live preview
 ```
 
 ## Versioning
 
-Current: **v0.2.0** — first npm-distributable release with sub-skill routing.
+Current: **v0.2.1**.
 
 - v0.1 (deprecated) — single-file SKILL.md monolith.
-- v0.2 — npm package + 9 sub-skills + 9 templates + `shared/`.
+- v0.2.0 — npm package + 9 sub-skills + 9 templates + `shared/`.
+- v0.2.1 — adds 3 templates (`design-tokens.html`, `animation.html`, `flowchart.html`) so all 9 sub-skills have at least one starter template; switches `install.js` to `fs.cpSync` and pins `engines.node ≥ 16.7.0`; documents `npx github:Azhi-ss/html-effectiveness` install path; rewrites the manual symlink instructions to avoid clobbering the source clone.
 
 Future versions will be backwards-compatible at the SKILL.md level so existing references keep working.
 

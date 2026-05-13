@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流程图 · 模板</title>
+<!--
+  flowchart.html
+  用途：deploy pipeline / 状态机 / 决策树 / 请求路径——节点 + 箭头 + 成功/失败路径，
+  节点可点击展开"这步运行什么"。永远用内联 SVG，不用 mermaid / d3。
+
+  替换：
+  - 标题、副标题
+  - SVG 中的节点文本和详情面板内容
+  - 路径走线（保持 success 实线 / fail 虚线的语义）
+
+  节点形状语义：
+    rect (rx=8)        → process（执行步骤）
+    polygon (diamond)  → decision（条件判断）
+    rect (rx=30)       → terminal（开始/结束）
+    circle             → state（状态机状态）
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         font-size: 16px; line-height: 1.55; color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  .container { max-width: 1080px; margin: 0 auto; padding: 48px 32px 96px; }
+  code { font-family: var(--font-mono); font-size: 0.88em;
+         background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+
+  header.page { margin-bottom: 32px; }
+  header.page h1 { font-size: 26px; font-weight: 500; margin: 0 0 8px;
+                   letter-spacing: -0.005em; }
+  header.page p { color: var(--gray-700); margin: 0; max-width: 720px; }
+
+  /* ---- legend ---- */
+  .legend {
+    display: flex; gap: 24px; flex-wrap: wrap;
+    margin: 16px 0 24px; padding: 12px 16px;
+    background: var(--white); border: 1px solid var(--gray-300);
+    border-radius: 8px; font-size: 13px; color: var(--gray-700);
+  }
+  .legend > span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend .swatch { display: inline-block; width: 24px; height: 12px;
+                     background: var(--slate); border-radius: 2px; }
+  .legend .swatch.process  { background: var(--white); border: 1.5px solid var(--gray-500); }
+  .legend .swatch.decision { background: rgba(199,142,63,0.15); border: 1.5px solid var(--warning);
+                              transform: rotate(45deg); border-radius: 0; width: 12px; height: 12px; }
+  .legend .swatch.terminal { background: rgba(120,140,93,0.15); border: 1.5px solid var(--success);
+                              border-radius: 6px; height: 14px; }
+  .legend .line { display: inline-block; width: 28px; height: 0;
+                  border-top: 1.5px solid var(--slate); }
+  .legend .line.fail { border-top-style: dashed; border-color: var(--danger); }
+
+  /* ---- chart wrapper ---- */
+  .chart-wrap {
+    background: var(--white); border: 1px solid var(--gray-300);
+    border-radius: 16px; padding: 24px;
+  }
+  .chart-wrap svg { width: 100%; height: auto; display: block;
+                     max-height: 540px; }
+
+  /* ---- node styling (SVG) ---- */
+  .node rect, .node polygon, .node circle {
+    fill: var(--white); stroke: var(--gray-500);
+    stroke-width: 1.5;
+    transition: stroke 0.15s, fill 0.15s;
+  }
+  .node.decision rect, .node.decision polygon {
+    fill: rgba(199,142,63,0.10); stroke: var(--warning);
+  }
+  .node.terminal rect, .node.terminal circle {
+    fill: rgba(120,140,93,0.15); stroke: var(--success);
+  }
+  .node.terminal.fail rect, .node.terminal.fail circle {
+    fill: rgba(176,74,74,0.10); stroke: var(--danger);
+  }
+  .node text { font-size: 12px; font-family: var(--font-sans);
+               fill: var(--slate); pointer-events: none; }
+  .node text.sub { font-size: 10px; fill: var(--gray-500);
+                    font-family: var(--font-mono); }
+  .node[tabindex] { cursor: pointer; outline: none; }
+  .node[tabindex]:hover rect,
+  .node[tabindex]:hover polygon,
+  .node[tabindex]:hover circle,
+  .node[tabindex]:focus rect,
+  .node[tabindex]:focus polygon,
+  .node[tabindex]:focus circle { stroke: var(--clay); stroke-width: 2; }
+  .node.active rect,
+  .node.active polygon,
+  .node.active circle { stroke: var(--clay); stroke-width: 2;
+                         fill: rgba(217,119,87,0.10); }
+
+  /* ---- edges ---- */
+  .edge { fill: none; stroke: var(--slate); stroke-width: 1.5; }
+  .edge.fail { stroke: var(--danger); stroke-dasharray: 6 4; }
+  .edge-label { font-size: 11px; font-family: var(--font-mono);
+                fill: var(--gray-700); }
+
+  /* ---- detail panel ---- */
+  .details-panel {
+    margin-top: 20px; padding: 20px 24px;
+    background: var(--white); border: 1px solid var(--gray-300);
+    border-radius: 12px; min-height: 100px;
+  }
+  .details-panel:empty::before {
+    content: '点击上方节点查看运行细节';
+    color: var(--gray-500); font-style: italic;
+  }
+  .details-panel h3 { margin: 0 0 8px; font-size: 17px; font-weight: 500; }
+  .details-panel .runs {
+    display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px;
+    font-size: 13px; color: var(--gray-700);
+  }
+  .details-panel .runs b { color: var(--slate); font-weight: 500;
+                            font-family: var(--font-mono); }
+  .details-panel pre { font-family: var(--font-mono); font-size: 12.5px;
+                       margin: 12px 0 0; padding: 12px 16px;
+                       background: var(--gray-100); border-radius: 8px;
+                       overflow: auto; }
+  .details-panel pre code { background: none; padding: 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="page">
+    <h1>[标题，例如 "Deploy pipeline — annotated flowchart"]</h1>
+    <p>[副标题或上下文：例如 "From git push main to production. Click any node to see what runs, expected timing, and failure paths."]</p>
+  </header>
+
+  <div class="legend">
+    <span><span class="swatch process"></span>process</span>
+    <span><span class="swatch decision"></span>decision</span>
+    <span><span class="swatch terminal"></span>terminal</span>
+    <span><span class="line"></span>pass / success</span>
+    <span><span class="line fail"></span>fail / fallback</span>
+  </div>
+
+  <div class="chart-wrap">
+    <svg viewBox="0 0 880 480" role="img" aria-label="Deploy pipeline flowchart">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
+        </marker>
+      </defs>
+
+      <!-- ============ NODES ============ -->
+
+      <!-- Start: git push main -->
+      <g class="node terminal" transform="translate(20,40)" tabindex="0"
+         data-detail="git-push">
+        <rect width="120" height="50" rx="25" />
+        <text x="60" y="30" text-anchor="middle">[git push main]</text>
+      </g>
+
+      <!-- CI · lint+typecheck -->
+      <g class="node process" transform="translate(180,30)" tabindex="0"
+         data-detail="ci">
+        <rect width="160" height="70" rx="8" />
+        <text x="80" y="32" text-anchor="middle">[CI · lint + typecheck]</text>
+        <text x="80" y="52" text-anchor="middle" class="sub">[~2 min · ci.yml]</text>
+      </g>
+
+      <!-- Tests -->
+      <g class="node process" transform="translate(380,30)" tabindex="0"
+         data-detail="tests">
+        <rect width="160" height="70" rx="8" />
+        <text x="80" y="32" text-anchor="middle">[Unit + integration tests]</text>
+        <text x="80" y="52" text-anchor="middle" class="sub">[~6 min · 3 shards]</text>
+      </g>
+
+      <!-- Decision: tests pass? -->
+      <g class="node decision" transform="translate(620,30)" tabindex="0"
+         data-detail="tests-pass">
+        <polygon points="80,0 160,40 80,80 0,40" />
+        <text x="80" y="44" text-anchor="middle">[tests pass?]</text>
+      </g>
+
+      <!-- Build & push image -->
+      <g class="node process" transform="translate(180,160)" tabindex="0"
+         data-detail="build">
+        <rect width="160" height="70" rx="8" />
+        <text x="80" y="32" text-anchor="middle">[Build + push image]</text>
+        <text x="80" y="52" text-anchor="middle" class="sub">[ghcr.io/acme/web]</text>
+      </g>
+
+      <!-- Argo canary -->
+      <g class="node process" transform="translate(380,160)" tabindex="0"
+         data-detail="canary">
+        <rect width="160" height="70" rx="8" />
+        <text x="80" y="32" text-anchor="middle">[Argo canary 5%]</text>
+        <text x="80" y="52" text-anchor="middle" class="sub">[10 min soak]</text>
+      </g>
+
+      <!-- Decision: SLO ok? -->
+      <g class="node decision" transform="translate(620,160)" tabindex="0"
+         data-detail="slo">
+        <polygon points="80,0 160,40 80,80 0,40" />
+        <text x="80" y="44" text-anchor="middle">[SLO ok?]</text>
+      </g>
+
+      <!-- Promote -->
+      <g class="node process" transform="translate(180,290)" tabindex="0"
+         data-detail="promote">
+        <rect width="160" height="70" rx="8" />
+        <text x="80" y="32" text-anchor="middle">[Promote 25 → 50 → 100%]</text>
+        <text x="80" y="52" text-anchor="middle" class="sub">[~8 min total]</text>
+      </g>
+
+      <!-- Smoke tests -->
+      <g class="node process" transform="translate(380,290)" tabindex="0"
+         data-detail="smoke">
+        <rect width="160" height="70" rx="8" />
+        <text x="80" y="32" text-anchor="middle">[Smoke tests in prod]</text>
+        <text x="80" y="52" text-anchor="middle" class="sub">[playwright · 90s]</text>
+      </g>
+
+      <!-- Success terminal -->
+      <g class="node terminal" transform="translate(620,295)" tabindex="0"
+         data-detail="done">
+        <rect width="160" height="60" rx="30" />
+        <text x="80" y="36" text-anchor="middle">[✓ Deploy complete]</text>
+      </g>
+
+      <!-- Auto-rollback -->
+      <g class="node terminal fail" transform="translate(620,400)" tabindex="0"
+         data-detail="rollback">
+        <rect width="160" height="60" rx="30" />
+        <text x="80" y="32" text-anchor="middle">[Auto-rollback]</text>
+        <text x="80" y="48" text-anchor="middle" class="sub">[revert image tag]</text>
+      </g>
+
+      <!-- Failure status (left-bottom) -->
+      <g class="node terminal fail" transform="translate(20,160)" tabindex="0"
+         data-detail="fail-status">
+        <rect width="120" height="50" rx="25" />
+        <text x="60" y="30" text-anchor="middle">[Post failure]</text>
+      </g>
+
+      <!-- ============ EDGES ============ -->
+
+      <!-- start → CI -->
+      <path class="edge" d="M 140 65 L 180 65" marker-end="url(#arr)" />
+      <!-- CI → tests -->
+      <path class="edge" d="M 340 65 L 380 65" marker-end="url(#arr)" />
+      <!-- tests → decision -->
+      <path class="edge" d="M 540 65 L 620 65" marker-end="url(#arr)" />
+      <!-- decision yes (down → build) -->
+      <path class="edge" d="M 700 110 L 700 130 L 260 130 L 260 160" marker-end="url(#arr)" />
+      <text class="edge-label" x="475" y="125" text-anchor="middle">yes</text>
+      <!-- decision no (left → fail status) -->
+      <path class="edge fail" d="M 620 70 L 580 70 L 580 110 L 80 110 L 80 160" marker-end="url(#arr)" />
+      <text class="edge-label fail" x="350" y="105" text-anchor="middle"
+            style="fill: var(--danger)">no</text>
+      <!-- build → canary -->
+      <path class="edge" d="M 340 195 L 380 195" marker-end="url(#arr)" />
+      <!-- canary → SLO decision -->
+      <path class="edge" d="M 540 195 L 620 195" marker-end="url(#arr)" />
+      <!-- SLO yes (down → promote) -->
+      <path class="edge" d="M 700 240 L 700 260 L 260 260 L 260 290" marker-end="url(#arr)" />
+      <text class="edge-label" x="475" y="255" text-anchor="middle">yes</text>
+      <!-- SLO no (down → rollback) -->
+      <path class="edge fail" d="M 700 240 L 700 400" marker-end="url(#arr)" />
+      <text class="edge-label fail" x="715" y="320"
+            style="fill: var(--danger)">canary fails</text>
+      <!-- promote → smoke -->
+      <path class="edge" d="M 340 325 L 380 325" marker-end="url(#arr)" />
+      <!-- smoke → done -->
+      <path class="edge" d="M 540 325 L 620 325" marker-end="url(#arr)" />
+    </svg>
+  </div>
+
+  <div class="details-panel" id="details"></div>
+
+</div>
+
+<!-- 节点详情数据 (替换为真实内容) -->
+<script type="application/json" id="node-data">
+{
+  "git-push": {
+    "title": "git push main",
+    "runs": [{ "label": "trigger", "value": "GitHub webhook" }],
+    "body": "Pushing to main triggers the workflow defined in <code>.github/workflows/deploy.yml</code>. Force-pushes are blocked by branch protection."
+  },
+  "ci": {
+    "title": "CI · lint + typecheck",
+    "runs": [
+      { "label": "duration", "value": "~2 min" },
+      { "label": "config", "value": ".github/workflows/ci.yml" }
+    ],
+    "body": "Runs <code>eslint .</code> and <code>tsc --noEmit</code> in parallel. Fails fast — first error stops the pipeline.",
+    "code": "- run: bun run lint\n- run: bun run typecheck"
+  },
+  "tests": {
+    "title": "Unit + integration tests",
+    "runs": [
+      { "label": "duration", "value": "~6 min" },
+      { "label": "shards", "value": "3" },
+      { "label": "framework", "value": "vitest + playwright" }
+    ],
+    "body": "Sharded across 3 runners. Integration suite hits a real Postgres in a Docker service container.",
+    "code": "- run: bun test --shard=${{ matrix.shard }}/3"
+  },
+  "tests-pass": {
+    "title": "Decision · tests pass?",
+    "body": "Aggregate result from all 3 shards. Any failure → fail-status node. Flaky tests are quarantined; quarantined failures don't block."
+  },
+  "build": {
+    "title": "Build + push image",
+    "runs": [
+      { "label": "registry", "value": "ghcr.io/acme/web" },
+      { "label": "duration", "value": "~3 min" }
+    ],
+    "body": "Multi-stage Dockerfile; image tagged with the commit SHA. Cache layers come from the previous main build."
+  },
+  "canary": {
+    "title": "Argo canary 5%",
+    "runs": [
+      { "label": "soak time", "value": "10 min" },
+      { "label": "metrics", "value": "p95, error rate, saturation" }
+    ],
+    "body": "Argo Rollouts shifts 5% of traffic to the new ReplicaSet. SLO analysis runs every 30s; abort threshold = error rate > 0.5% for 2 min."
+  },
+  "slo": {
+    "title": "Decision · SLO ok?",
+    "body": "Compares canary metrics against the prior 1h baseline. Failure path triggers auto-rollback (image tag reverts) without paging."
+  },
+  "promote": {
+    "title": "Promote 25 → 50 → 100%",
+    "runs": [{ "label": "duration", "value": "~8 min total" }],
+    "body": "Stepped rollout with 2-min soak per step. Each step re-evaluates SLO; rollback path is the same as canary failure."
+  },
+  "smoke": {
+    "title": "Smoke tests in prod",
+    "runs": [
+      { "label": "tool", "value": "playwright" },
+      { "label": "duration", "value": "90s" }
+    ],
+    "body": "Three critical-path scenarios: login, create task, complete task. If any fail → page on-call (does NOT auto-rollback at this stage)."
+  },
+  "done": {
+    "title": "✓ Deploy complete",
+    "body": "Image tag <code>prod</code> now points at the new SHA. Slack notification posted to #deploys."
+  },
+  "rollback": {
+    "title": "Auto-rollback",
+    "body": "Argo reverts the image tag to the previous SHA. Slack alert posted. Postmortem template auto-created in Notion if rollback fired ≥ 25%."
+  },
+  "fail-status": {
+    "title": "Post failure status",
+    "body": "GitHub status check fails. Slack notification to #deploys with last 50 lines of the failing job."
+  }
+}
+</script>
+
+<script>
+  const data = JSON.parse(document.getElementById('node-data').textContent);
+  const panel = document.getElementById('details');
+
+  function showDetail(id) {
+    document.querySelectorAll('.node.active').forEach(n => n.classList.remove('active'));
+    const node = document.querySelector(`[data-detail="${id}"]`);
+    node?.classList.add('active');
+
+    const d = data[id];
+    if (!d) { panel.textContent = ''; return; }
+    let html = `<h3>${d.title}</h3>`;
+    if (d.runs && d.runs.length) {
+      html += '<div class="runs">';
+      d.runs.forEach(r => html += `<span>${r.label}: <b>${r.value}</b></span>`);
+      html += '</div>';
+    }
+    html += `<p>${d.body}</p>`;
+    if (d.code) html += `<pre><code>${d.code}</code></pre>`;
+    panel.innerHTML = html;
+  }
+
+  document.querySelectorAll('.node[data-detail]').forEach(n => {
+    n.addEventListener('click', () => showDetail(n.dataset.detail));
+    n.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); showDetail(n.dataset.detail);
+      }
+    });
+  });
+</script>
+</body>
+</html>

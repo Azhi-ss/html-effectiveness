@@ -35,9 +35,9 @@ description: 让 agent 用单文件 HTML 替代 markdown 输出空间性、并�
 |---------|---------|------|
 | [`01-explore/`](./01-explore/SKILL.md) | 多方案对比、视觉风格探索、实现计划 RFC | `compare.html` `plan.html` |
 | [`02-review/`](./02-review/SKILL.md) | PR 评审、PR 写作（作者侧）、模块图/调用栈 | `pr.html` `diff.html` |
-| [`03-design/`](./03-design/SKILL.md) | 设计系统参考、组件变体陈列 | — |
-| [`04-proto/`](./04-proto/SKILL.md) | 动画沙盒、可点击屏幕流 | — |
-| [`05-diagram/`](./05-diagram/SKILL.md) | SVG 插图集、流程图/状态机 | — |
+| [`03-design/`](./03-design/SKILL.md) | 设计系统参考、组件变体陈列 | `design-tokens.html` |
+| [`04-proto/`](./04-proto/SKILL.md) | 动画沙盒、可点击屏幕流 | `animation.html` |
+| [`05-diagram/`](./05-diagram/SKILL.md) | 流程图/状态机、SVG 插图集 | `flowchart.html` |
 | [`06-slides/`](./06-slides/SKILL.md) | 键盘翻页幻灯片 | `slides.html` |
 | [`07-research/`](./07-research/SKILL.md) | 特性解释器、抽象概念交互式可视化 | `concept.html` |
 | [`08-report/`](./08-report/SKILL.md) | 周报、事故报告/postmortem | `status.html` `postmortem.html` |

@@ -1,6 +1,6 @@
 ---
 name: html-effectiveness-design
-description: 子 skill — 设计系统与组件展示。当用户要从 repo 提取 design tokens 做团队 reference、或要把一个组件的所有 variant 平铺在一张 contact sheet 上 review 时使用。当父 skill 路由命中"设计系统/design tokens/组件变体/展示组件库"类请求时加载。
+description: 子 skill — 设计系统与组件展示。当用户要从 repo 提取 design tokens 做团队 reference、或要把一个组件的所有 variant 平铺在一张 contact sheet 上 review 时使用。包含设计系统参考（design-tokens.html）和组件变体陈列两种范式。当父 skill 路由命中"设计系统/design tokens/组件变体/展示组件库"类请求时加载。
 ---
 
 # 03-design — 设计系统与组件
@@ -9,11 +9,11 @@ description: 子 skill — 设计系统与组件展示。当用户要从 repo �
 
 ## 何时用
 
-| 用户说 | 用哪个范式 |
-|-------|-----------|
-| "把我们的 design tokens 整理成一份 reference" | **设计系统参考** |
-| "show me all variants of Card / Button" | **组件变体陈列** |
-| "review 一下我们用了哪些颜色 / 字号" | **设计系统参考** |
+| 用户说 | 用哪个范式 | 模板 |
+|-------|-----------|------|
+| "把我们的 design tokens 整理成一份 reference" | **设计系统参考** | `../../templates/design-tokens.html` |
+| "review 一下我们用了哪些颜色 / 字号" | 同上 | 同上 |
+| "show me all variants of Card / Button" | **组件变体陈列** | 自建（见下） |
 
 ---
 
@@ -78,7 +78,7 @@ description: 子 skill — 设计系统与组件展示。当用户要从 repo �
                      background: var(--clay); border-radius: 2px; }
 ```
 
-无独立模板（结构简单，按需生成）。直接借用 `../shared/base.css` 已定义的全部 tokens。
+**直接可用模板**：[`../../templates/design-tokens.html`](../../templates/design-tokens.html) — 含 4+4+4 配色 swatches、6 级字号 scale、8 级间距、4 级圆角、3 级阴影、核心组件展示行 + light/dark 切换。**修改方式**：把 hex 值、变量名前缀、字号 / 间距数字换成项目自己的 tokens 即可。
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: html-effectiveness-proto
-description: 子 skill — 原型与可点击流。当用户要决定一个 transition 的 duration/easing（动画沙盒）或要"走一遍"4-6 屏交互流验证手感时使用。当父 skill 路由命中"动画/原型/手感/clickable flow"类请求时加载。
+description: 子 skill — 原型与可点击流。当用户要决定一个 transition 的 duration/easing（动画沙盒，animation.html）或要"走一遍"4-6 屏交互流验证手感时使用。包含动画沙盒和可点击流两种范式。当父 skill 路由命中"动画/原型/手感/clickable flow"类请求时加载。
 ---
 
 # 04-proto — 原型
@@ -9,11 +9,11 @@ description: 子 skill — 原型与可点击流。当用户要决定一个 tran
 
 ## 何时用
 
-| 用户说 | 用哪个范式 |
-|-------|-----------|
-| "试一下这个 transition / easing / 时长合适吗" | **动画沙盒** |
-| "想感受一下这个 flow / 4 屏的 onboarding" | **可点击流** |
-| "spring vs cubic-bezier 哪个手感对" | **动画沙盒** |
+| 用户说 | 用哪个范式 | 模板 |
+|-------|-----------|------|
+| "试一下这个 transition / easing / 时长合适吗" | **动画沙盒** | `../../templates/animation.html` |
+| "spring vs cubic-bezier 哪个手感对" | 同上 | 同上 |
+| "想感受一下这个 flow / 4 屏的 onboarding" | **可点击流** | 自建（见下） |
 
 ---
 
@@ -79,7 +79,7 @@ document.querySelector('#copy').onclick = async (e) => {
 
 **导出闭环**：永远带 "Copy CSS" 按钮，让用户调好后**直接拿走**最终的 transition 字符串。
 
-无独立模板（按需生成，~80 行 HTML 即够）。
+**直接可用模板**：[`../../templates/animation.html`](../../templates/animation.html) — 含 duration / distance slider、8 种常用 easing 下拉、loop 模式、5 个一键 preset（Material / iOS spring / Snappy / Bouncy / Gentle）、live CSS 输出、Copy CSS 按钮。
 
 ---
 

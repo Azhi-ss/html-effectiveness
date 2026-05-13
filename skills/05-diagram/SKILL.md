@@ -1,6 +1,6 @@
 ---
 name: html-effectiveness-diagram
-description: 子 skill — 插画与图表。当用户要博客/文档配图（SVG 插图集）、流程图、状态机、deploy pipeline 时使用。所有图都用内联 SVG，不引外部库（mermaid/d3/excalidraw）。当父 skill 路由命中"图/diagram/flowchart/state machine/pipeline 可视化"类请求时加载。
+description: 子 skill — 插画与图表。当用户要博客/文档配图（SVG 插图集）、流程图、状态机、deploy pipeline（flowchart.html）时使用。所有图都用内联 SVG，不引外部库（mermaid/d3/excalidraw）。当父 skill 路由命中"图/diagram/flowchart/state machine/pipeline 可视化"类请求时加载。
 ---
 
 # 05-diagram — 插画与图表
@@ -9,12 +9,12 @@ description: 子 skill — 插画与图表。当用户要博客/文档配图（S
 
 ## 何时用
 
-| 用户说 | 用哪个范式 |
-|-------|-----------|
-| "给这篇博客配几张图" | **SVG 插图集** |
-| "画一下我们的 deploy pipeline" | **流程图** |
-| "状态机长什么样" | **流程图** |
-| "request flow / data flow 怎么走" | **流程图**（或参考 [`01-explore`](../01-explore/SKILL.md) 的 plan 数据流） |
+| 用户说 | 用哪个范式 | 模板 |
+|-------|-----------|------|
+| "画一下我们的 deploy pipeline" | **流程图** | `../../templates/flowchart.html` |
+| "状态机长什么样" | 同上 | 同上 |
+| "request flow / data flow 怎么走" | 同上（或参考 [`01-explore`](../01-explore/SKILL.md) 的 plan 数据流） | — |
+| "给这篇博客配几张图" | **SVG 插图集** | 自建（见下） |
 
 > **不要用 mermaid / d3 / excalidraw**。直接写 inline SVG——更可控、零依赖、可手改。
 
@@ -144,7 +144,7 @@ document.querySelectorAll('.node[data-detail]').forEach(n => {
 });
 ```
 
-无独立模板（按 pipeline 形态而异）。
+**直接可用模板**：[`../../templates/flowchart.html`](../../templates/flowchart.html) — 11 节点的 deploy pipeline 骨架，含 process / decision / terminal 三种节点形状、success（实线）/ fail（虚线）双路径、键盘可达的节点点击展开详情面板、内嵌的节点详情 JSON。**修改方式**：替换 SVG 节点的 transform 坐标和文本、调整 path d 走线、把 `<script type="application/json">` 里的 detail data 换成你的 pipeline 内容。
 
 ---
 

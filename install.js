@@ -131,17 +131,29 @@ async function pickTargetsInteractive() {
   return args;
 }
 
-function copyDirSync(src, dest, plan) {
-  fs.mkdirSync(dest, { recursive: true });
-  const entries = fs.readdirSync(src, { withFileTypes: true });
-  for (const entry of entries) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-    if (entry.isDirectory()) {
-      copyDirSync(srcPath, destPath, plan);
-    } else if (entry.isFile()) {
-      fs.copyFileSync(srcPath, destPath);
-      plan.copied.push(destPath);
+function countFiles(dir) {
+  let n = 0;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) n += countFiles(path.join(dir, e.name));
+    else if (e.isFile()) n++;
+  }
+  return n;
+}
+
+function copyDir(src, dest) {
+  fs.cpSync(src, dest, { recursive: true, force: true, errorOnExist: false });
+}
+
+function checkNode() {
+  const required = [16, 7, 0];
+  const current = process.versions.node.split('.').map(Number);
+  for (let i = 0; i < required.length; i++) {
+    if (current[i] > required[i]) return;
+    if (current[i] < required[i]) {
+      console.error(c('red',
+        `Node ${process.versions.node} is too old. html-effectiveness requires Node >= 16.7.0 ` +
+        `(uses fs.cpSync). Please upgrade.`));
+      process.exit(1);
     }
   }
 }
@@ -177,17 +189,22 @@ async function install(args) {
         rimrafSync(t.dir);
       }
     }
-    const plan = { copied: [] };
     if (args.dryRun) {
+      const skillsCount = countFiles(skillsSrc);
+      const tplCount = fs.existsSync(templatesSrc) ? countFiles(templatesSrc) : 0;
       console.log(`  ${c('gray', '[dry-run] would copy:')}`);
-      console.log(`  ${c('gray', '  ' + skillsSrc + ' → ' + t.dir + '/')}`);
-      console.log(`  ${c('gray', '  ' + templatesSrc + ' → ' + path.join(t.dir, 'templates') + '/')}`);
-    } else {
-      copyDirSync(skillsSrc, t.dir, plan);
-      if (fs.existsSync(templatesSrc)) {
-        copyDirSync(templatesSrc, path.join(t.dir, 'templates'), plan);
+      console.log(`  ${c('gray', '  ' + skillsSrc + '/  →  ' + t.dir + '/')} (${skillsCount} files)`);
+      if (tplCount) {
+        console.log(`  ${c('gray', '  ' + templatesSrc + '/  →  ' + path.join(t.dir, 'templates') + '/')} (${tplCount} files)`);
       }
-      console.log(`  ${c('green', '✓')} ${plan.copied.length} files`);
+    } else {
+      copyDir(skillsSrc, t.dir);
+      let total = countFiles(t.dir);
+      if (fs.existsSync(templatesSrc)) {
+        copyDir(templatesSrc, path.join(t.dir, 'templates'));
+        total = countFiles(t.dir);
+      }
+      console.log(`  ${c('green', '✓')} ${total} files`);
     }
     console.log('');
   }
@@ -232,6 +249,7 @@ async function uninstall(args) {
 }
 
 async function main() {
+  checkNode();
   const args = parseArgs(process.argv);
   if (args.help) { showHelp(); return; }
   if (args.uninstall) { await uninstall(args); return; }
