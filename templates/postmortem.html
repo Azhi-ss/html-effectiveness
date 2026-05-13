@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>事故报告 · 模板</title>
+<!--
+  postmortem.html
+  用途：incident postmortem / RCA。
+  5 段：TL;DR / Timeline (分钟级) / Root cause (含 config diff) / Impact / Action items。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         font-size: 16px; line-height: 1.6; color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  .container { max-width: 920px; margin: 0 auto; padding: 56px 32px 96px; }
+  code { font-family: var(--font-mono); font-size: 0.9em;
+         background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+
+  /* Header */
+  header.inc { display: flex; justify-content: space-between; align-items: baseline;
+               flex-wrap: wrap; gap: 16px; margin-bottom: 32px;
+               padding-bottom: 16px; border-bottom: 1px solid var(--gray-300); }
+  header.inc h1 { font-size: 26px; font-weight: 500; margin: 0; letter-spacing: -0.005em; }
+  header.inc .severity {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 6px;
+    background: rgba(176, 74, 74, 0.12); color: var(--danger);
+    font-weight: 500; font-size: 13px;
+  }
+  header.inc .severity::before { content: '●'; color: var(--danger); }
+
+  h2 { font-size: 18px; font-weight: 500; margin: 40px 0 16px;
+       padding-bottom: 8px; border-bottom: 1px solid var(--gray-300); }
+
+  /* TL;DR */
+  aside.tldr { background: rgba(176, 74, 74, 0.06);
+               border-left: 3px solid var(--danger);
+               padding: 16px 20px; margin: 0 0 16px;
+               border-radius: 0 8px 8px 0; }
+  aside.tldr strong { display: block; font-size: 11px;
+                      letter-spacing: 0.08em; text-transform: uppercase;
+                      color: var(--danger); margin-bottom: 8px; }
+  aside.tldr p { margin: 0; }
+
+  /* Meta strip */
+  .meta-strip { display: grid; grid-template-columns: repeat(4, 1fr);
+                gap: 16px; margin: 16px 0 0; padding: 16px 20px;
+                background: var(--white); border: 1px solid var(--gray-300);
+                border-radius: 10px; }
+  .meta-strip > div { display: flex; flex-direction: column; gap: 2px; }
+  .meta-strip dt { font-size: 11px; font-weight: 600; text-transform: uppercase;
+                   letter-spacing: 0.06em; color: var(--gray-500); }
+  .meta-strip dd { margin: 0; font-size: 17px; color: var(--slate); font-weight: 500;
+                   font-family: var(--font-mono); }
+
+  /* Timeline */
+  ol.timeline { list-style: none; padding-left: 16px;
+                border-left: 2px solid var(--gray-300); margin: 0; }
+  ol.timeline li { position: relative; padding: 12px 0 12px 28px; }
+  ol.timeline li::before { content: ''; position: absolute; left: -25px; top: 18px;
+                            width: 12px; height: 12px; border-radius: 50%;
+                            background: var(--clay); border: 2px solid var(--ivory); }
+  ol.timeline li.detect::before    { background: var(--warning); }
+  ol.timeline li.mitigate::before  { background: var(--success); }
+  ol.timeline li.resolved::before  { background: var(--info); }
+  ol.timeline time { font-family: var(--font-mono); font-size: 14px;
+                     color: var(--slate); display: inline-block;
+                     width: 60px; font-weight: 500; }
+  ol.timeline p { margin: 4px 0 0 60px; color: var(--gray-700); font-size: 14.5px; }
+
+  /* Root cause */
+  .rca-prose { color: var(--gray-700); }
+  .config-diff { font-family: var(--font-mono); font-size: 13px; line-height: 1.55;
+                 margin: 16px 0; background: var(--gray-100);
+                 border-radius: 8px; overflow: hidden; }
+  .config-diff .file-name {
+    padding: 8px 16px; font-size: 12px; color: var(--gray-700);
+    border-bottom: 1px solid var(--gray-300);
+  }
+  .config-diff .line { padding: 2px 16px; }
+  .config-diff .added   { background: rgba(120, 140, 93, 0.15); color: var(--success); }
+  .config-diff .removed { background: rgba(176, 74, 74, 0.12); color: var(--danger); }
+  .config-diff .ctx     { color: var(--slate); }
+
+  /* Impact table */
+  table.impact { width: 100%; border-collapse: collapse;
+                 background: var(--white); border: 1px solid var(--gray-300);
+                 border-radius: 10px; overflow: hidden; }
+  table.impact td { padding: 12px 16px; border-bottom: 1px solid var(--gray-300); }
+  table.impact td:first-child { color: var(--gray-700); font-size: 14px;
+                                 width: 220px; }
+  table.impact td:last-child  { font-family: var(--font-mono); font-weight: 500;
+                                 color: var(--slate); }
+  table.impact tr:last-child td { border-bottom: none; }
+
+  /* Action items */
+  table.actions { width: 100%; border-collapse: collapse;
+                  background: var(--white); border: 1px solid var(--gray-300);
+                  border-radius: 10px; overflow: hidden; }
+  table.actions th, table.actions td { padding: 12px 16px; text-align: left;
+                                        border-bottom: 1px solid var(--gray-300);
+                                        font-size: 14px; vertical-align: top; }
+  table.actions th { font-size: 11px; text-transform: uppercase;
+                     letter-spacing: 0.06em; color: var(--gray-700);
+                     background: var(--gray-100); font-weight: 600; }
+  table.actions tr:last-child td { border-bottom: none; }
+  table.actions td:first-child {
+    width: 56px;
+  }
+  .owner-pill { display: inline-block; padding: 4px 8px; border-radius: 4px;
+                background: var(--clay); color: white;
+                font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+  table.actions td:last-child { width: 100px; color: var(--gray-700);
+                                 font-family: var(--font-mono); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="inc">
+    <h1>INC-[2025-0412] — [Elevated 502s on task sync]</h1>
+    <span class="severity">SEV-[2] · [47] min</span>
+  </header>
+
+  <aside class="tldr">
+    <strong>TL;DR</strong>
+    <p>[3-5 句直接讲完：发生了什么、影响多大、怎么 mitigate 的、有没有数据丢失。例如 "A config rollout lowered the database connection-pool limit on the sync-worker tier from 64 to 8, exhausting connections under normal afternoon load. The sync API returned 502s for ~21% of requests over 47 minutes. We mitigated by reverting the config and cycling the worker fleet; no data was lost."]</p>
+  </aside>
+
+  <dl class="meta-strip">
+    <div><dt>Detected</dt><dd>[14:07 UTC]</dd></div>
+    <div><dt>Mitigated</dt><dd>[14:44 UTC]</dd></div>
+    <div><dt>Time to detect</dt><dd>[5 min]</dd></div>
+    <div><dt>Time to mitigate</dt><dd>[42 min]</dd></div>
+  </dl>
+
+  <h2>Timeline</h2>
+  <ol class="timeline">
+    <li>
+      <time>[14:02]</time> [Config <code>cfg-9a12</code> promoted to production via the standard rollout pipeline.]
+    </li>
+    <li>
+      <time>[14:06]</time> [Impact starts. Sync workers begin queueing on pool checkout; p95 latency climbs past 4s and the load balancer starts returning 502s.]
+    </li>
+    <li class="detect">
+      <time>[14:07]</time> [Alert fires: <code>sync_5xx_rate &gt; 2%</code> for 60s. On-call (Devon) acknowledges.]
+    </li>
+    <li>
+      <time>[14:18]</time> [Initial hypothesis is a bad deploy of the API service; last two application deploys are rolled back with no effect.]
+    </li>
+    <li>
+      <time>[14:31]</time> [Mira joins and notices pool-wait saturation in the worker dashboard. Investigation pivots to infra config rather than app code.]
+    </li>
+    <li class="mitigate">
+      <time>[14:44]</time> [Mitigated. <code>cfg-9a12</code> reverted; worker fleet cycled. 5xx rate drops below 0.2% within three minutes.]
+    </li>
+    <li class="resolved">
+      <time>[14:49]</time> [Monitors green for 5 minutes. Incident declared resolved; status page updated.]
+    </li>
+  </ol>
+
+  <h2>Root cause</h2>
+  <p class="rca-prose">[一段散文：什么改动 → 为什么没被 catch → 触发 path 是什么。例如 "PR #4888 made connection-pool limits configurable per worker tier. The default for the new sync-worker key was meant to inherit the global value (64) but was hard-coded to 8 during a local test and committed. The config linter only validates type, not magnitude, so the change passed CI."]</p>
+
+  <p class="rca-prose">[第二段：为什么 mitigation 慢。例如 "Because config rollouts and code deploys go through separate pipelines, the on-call's first instinct — rolling back the most recent application deploys — had no effect and cost roughly 13 minutes of diagnosis time."]</p>
+
+  <div class="config-diff">
+    <div class="file-name">[infra/config/workers.yaml]</div>
+    <div class="line ctx">  pool:</div>
+    <div class="line ctx">    global_max_connections: 64</div>
+    <div class="line ctx">    tiers:</div>
+    <div class="line removed">-     sync-worker: { max_connections: 64 }</div>
+    <div class="line added">+     sync-worker: { max_connections: 8 }   # debug value, do not ship</div>
+    <div class="line ctx">      webhook-worker: { max_connections: 32 }</div>
+  </div>
+
+  <h2>Impact</h2>
+  <table class="impact">
+    <tbody>
+      <tr><td>Requests failed (502)</td><td>[~41,200]</td></tr>
+      <tr><td>Peak error rate</td><td>[21.4%]</td></tr>
+      <tr><td>Users affected</td><td>[~2,300 workspaces]</td></tr>
+      <tr><td>Data loss</td><td>[None — clients retried]</td></tr>
+      <tr><td>SLA breach</td><td>[No (within monthly budget)]</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Action items</h2>
+  <table class="actions">
+    <thead><tr><th>Owner</th><th>Action</th><th>Due</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="owner-pill">[DP]</span></td>
+        <td>[Revert <code>cfg-9a12</code> and restore pool limit to 64]</td>
+        <td>[Apr 12]</td>
+      </tr>
+      <tr>
+        <td><span class="owner-pill" style="background:var(--info)">[MO]</span></td>
+        <td>[Add config-linter range check for <code>max_connections</code> (warn &lt; 32)]</td>
+        <td>[Apr 18]</td>
+      </tr>
+      <tr>
+        <td><span class="owner-pill" style="background:var(--warning)">[SR]</span></td>
+        <td>[Surface "recent config rollouts" alongside deploys in the on-call dashboard]</td>
+        <td>[Apr 25]</td>
+      </tr>
+      <tr>
+        <td><span class="owner-pill" style="background:var(--success)">[PA]</span></td>
+        <td>[Canary config changes to one worker AZ for 10 min before fleet-wide promote]</td>
+        <td>[May 02]</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>
+</body>
+</html>

@@ -1,133 +1,206 @@
 # html-effectiveness
 
-让 AI agent 用单文件 HTML 替代 markdown 输出空间性、并行性、可比较或可交互的内容——方案对比、实现计划、PR 评审、状态报告、概念解释器、幻灯片、可拖拽编辑器等。
+> Agent Skill that teaches **Cursor** & **Claude Code** to output single-file HTML when the answer's shape is spatial, parallel, comparable, or interactive — instead of flattening everything into markdown.
+>
+> **9 categories** · **20 patterns** · **9 ready-to-use templates** · **single-file, zero-dependency**.
+>
+> Inspired by Thariq Shihipar's [_The unreasonable effectiveness of HTML_](https://thariqs.github.io/html-effectiveness/).
 
-> A Cursor / Claude Code Agent Skill, distilled from [Thariq Shihipar's _The unreasonable effectiveness of HTML_](https://thariqs.github.io/html-effectiveness/) into a reusable decision framework + 7 production-ready templates.
+## Why this exists
 
-## 这个 skill 解决什么问题
+Markdown flattens everything into a linear text stream. **Diffs are spatial. Comparisons are side-by-side. Flows are graph-shaped. Interactions can only be felt.** When agents collapse those dimensions into prose, you have to rebuild them in your head.
 
-Markdown 把所有信息压成线性文字流。**diff 是空间的、对比是并排的、流程是图状的、交互是可感受的**——这些维度被 markdown 抹平后，人需要在脑中重建它们。
+This skill teaches the agent to switch to a single-file HTML page at the right moment — so you can _point at the thing_ instead of scrolling three walls of text.
 
-这个 skill 教 agent 在合适的时机改用单文件 HTML 输出，让用户**指着说"就是它"**而不是滚动三段文字反复对比。
-
-## 何时触发
-
-当用户请求或当输出内容含以下"形状"时，agent 自动走 HTML 路径：
-
-| 答案的形状 | 用什么 |
-|-----------|--------|
-| 一段陈述、单一结论 | 直接说 |
-| 几个步骤、单一代码片段 | markdown |
-| **2+ 选项要并排比较** | **HTML** |
-| **空间关系**（架构图、流程图、调用栈） | **HTML（含 SVG）** |
-| **结构化文档**（PR 写作、状态报告、事故报告） | **HTML** |
-| **可交互**（拖拽、滑块调参、键盘翻页、live preview） | **HTML** |
-| **概念需要"看到"才能懂**（哈希环、状态机） | **HTML（含 SVG/canvas）** |
-
-## 9 大类 20 个范式
-
-源自 thariqs.github.io/html-effectiveness：
-
-1. **探索与规划** · 三方案对比 / 视觉设计方向 / 实现计划
-2. **代码评审与理解** · PR 评审 / PR 写作（作者侧）/ 模块图
-3. **设计** · 设计系统参考 / 组件变体
-4. **原型** · 动画沙盒 / 可点击流
-5. **插画与图表** · SVG 插图集 / 流程图
-6. **幻灯片** · 键盘控制 deck
-7. **研究与学习** · 特性解释器 / 概念解释器
-8. **报告** · 状态周报 / 事故报告
-9. **自定义编辑界面** · 拖拽分类板 / 配置编辑器 / Prompt 调参器
-
-## 仓库结构
-
-```
-.
-├── SKILL.md                      入口：决策框架 + 9 大类速查 + 6 项产出约束
-├── patterns.md                   20 个模式详解（场景 / HTML 骨架 / 关键代码）
-├── style-baseline.md             通用 CSS baseline（tokens / 字体 / 配色 / 组件）
-├── examples.md                   markdown vs HTML 决策案例集
-└── templates/                    可直接打开的整页模板
-    ├── visual-comparison.html    三方案并排对比
-    ├── implementation-plan.html  实现计划（里程碑 + 数据流 + 风险）
-    ├── pr-writeup.html           PR 写作（含 TL;DR / before-after / focus / rollout）
-    ├── status-report.html        状态周报（KPI + 已发货表 + 速率柱图）
-    ├── concept-explainer.html    概念解释器（含可工作的一致性哈希环）
-    ├── slide-deck.html           键盘翻页幻灯片（←/→/f/.）
-    └── prompt-tuner.html         编辑器（左模板 / 右 live preview / 复制 prompt）
-```
-
-## 安装
-
-### Cursor
+## Quick install
 
 ```bash
-# 个人 skill（跨项目可用）
-git clone https://github.com/Azhi-ss/html-effectiveness.git ~/.cursor/skills/html-effectiveness
+# Install for both Cursor and Claude Code (recommended)
+npx html-effectiveness --all
 
-# 或项目级 skill
-cd your-project
-git clone https://github.com/Azhi-ss/html-effectiveness.git .cursor/skills/html-effectiveness
+# Or pick one
+npx html-effectiveness --cursor   # → ~/.cursor/skills/html-effectiveness/
+npx html-effectiveness --claude   # → ~/.claude/skills/html-effectiveness/
+
+# Or install into the current project
+npx html-effectiveness --project .
+
+# Interactive (no flags) → asks where to install
+npx html-effectiveness
+
+# Uninstall
+npx html-effectiveness --uninstall
 ```
 
-### Claude Code
+Restart your agent (Cursor / Claude Code) after install. The skill auto-activates when output should be spatial / parallel / interactive.
 
-```bash
-git clone https://github.com/Azhi-ss/html-effectiveness.git ~/.claude/skills/html-effectiveness
+## What gets installed
+
+The installer copies `skills/` and `templates/` into:
+
+```
+<target>/html-effectiveness/
+├── SKILL.md                ← main router (decision framework)
+├── shared/
+│   ├── base.css            ← shared design tokens
+│   └── components.html     ← reusable HTML snippets
+├── 01-explore/SKILL.md     ← 9 sub-skills, one per category
+├── 02-review/SKILL.md
+├── …
+├── 09-editor/SKILL.md
+└── templates/              ← 9 production-ready templates
+    ├── compare.html
+    ├── plan.html
+    ├── pr.html
+    ├── diff.html
+    ├── status.html
+    ├── postmortem.html
+    ├── concept.html
+    ├── slides.html
+    └── prompt.html
 ```
 
-### 手动同步两个位置
+Where `<target>` is `~/.cursor/skills/`, `~/.claude/skills/`, or your project's `.cursor/skills/` & `.claude/skills/`.
+
+## How it activates
+
+When you ask the agent to:
+
+- **Compare** approaches / designs / options → side-by-side `compare.html`
+- **Plan** an implementation / RFC → `plan.html` with milestones, data flow SVG, risks
+- **Review** a PR → annotated `diff.html` with risk map
+- **Write** a PR description → `pr.html` with TL;DR, before/after, focus areas, rollout
+- **Status report** for the week → `status.html` with KPIs, shipped table, carryover
+- **Postmortem** for an incident → `postmortem.html` with minute-by-minute timeline, action items
+- **Explain** a concept → `concept.html` with interactive visualization (e.g. consistent-hashing ring)
+- **Make slides** → `slides.html` with keyboard navigation
+- **Tune a prompt** → `prompt.html` with live preview across multiple sample inputs
+
+…the agent reads the main `SKILL.md` (decision framework), routes to the matching sub-skill (e.g. `08-report/SKILL.md`), pulls the template, fills it with **real content** (not Lorem ipsum), and saves the file with a path you can open.
+
+## When NOT to use it
+
+The skill **stays out of the way** for tasks that genuinely fit markdown:
+
+- Single-paragraph answers
+- Quick step-by-step (e.g. shell commands)
+- Simple bullet lists
+- Casual conversation
+
+It only triggers when the output's _shape_ is spatial, parallel, comparable, interactive, or structured.
+
+## The 9 categories
+
+| Sub-skill | Use case | Templates |
+|---|---|---|
+| [`01-explore`](skills/01-explore/SKILL.md) | Multi-approach comparison · visual design directions · implementation plans | `compare.html` `plan.html` |
+| [`02-review`](skills/02-review/SKILL.md) | PR review (reviewer) · PR writeup (author) · module / call-stack maps | `pr.html` `diff.html` |
+| [`03-design`](skills/03-design/SKILL.md) | Design system reference · component variant contact-sheets | — |
+| [`04-proto`](skills/04-proto/SKILL.md) | Animation sandbox · clickable screen flow | — |
+| [`05-diagram`](skills/05-diagram/SKILL.md) | Inline-SVG figure sheets · annotated flowcharts / state machines | — |
+| [`06-slides`](skills/06-slides/SKILL.md) | Keyboard-driven slide deck (no Keynote) | `slides.html` |
+| [`07-research`](skills/07-research/SKILL.md) | Feature explainer (TL;DR + tabs + FAQ) · interactive concept explainer | `concept.html` |
+| [`08-report`](skills/08-report/SKILL.md) | Weekly status report · incident postmortem | `status.html` `postmortem.html` |
+| [`09-editor`](skills/09-editor/SKILL.md) | Drag-to-triage board · feature-flag editor · prompt tuner — **always with a Copy/Export button** | `prompt.html` |
+
+## The 6 production constraints
+
+Every HTML output the agent produces must satisfy:
+
+1. **Single-file self-contained** — HTML, CSS, JS, SVG all inline. No CDN, no `npm install`, no build.
+2. **`file://` runnable** — saves to disk, double-click to open, no server.
+3. **Modern but restrained** — system font stack, warm palette from `shared/base.css`, restrained motion.
+4. **Real content** — no `Lorem ipsum`, no `User A`. Concrete scenarios, real names, real numbers.
+5. **Editors must export** — every interactive page has a "Copy as markdown / Copy diff / Copy prompt" button so UI state can flow back to the agent.
+6. **Desktop-responsive** — 1280px laptop and 1920px monitor both look right.
+
+## Try the templates without installing
 
 ```bash
+git clone https://github.com/Azhi-ss/html-effectiveness.git
+cd html-effectiveness/templates
+
+# Open any template in your default browser
+xdg-open concept.html         # Linux
+open concept.html             # macOS
+wslview concept.html          # WSL
+explorer.exe concept.html     # Windows from WSL
+```
+
+The templates marked with **interactive** (`concept.html`, `slides.html`, `prompt.html`, `diff.html`) work fully offline — `concept.html` has a live consistent-hashing ring you can add/remove nodes from; `prompt.html` has a working live-preview prompt editor with copy-to-clipboard.
+
+## Manually installed via clone
+
+If you'd rather skip `npx`:
+
+```bash
+# As a user-level skill
+git clone https://github.com/Azhi-ss/html-effectiveness.git \
+  ~/.cursor/skills/html-effectiveness
+
+# Or symlink so both clients share one source of truth
 git clone https://github.com/Azhi-ss/html-effectiveness.git ~/skills/html-effectiveness
-ln -s ~/skills/html-effectiveness ~/.cursor/skills/html-effectiveness
-ln -s ~/skills/html-effectiveness ~/.claude/skills/html-effectiveness
+ln -s ~/skills/html-effectiveness/skills    ~/.cursor/skills/html-effectiveness
+ln -s ~/skills/html-effectiveness/skills    ~/.claude/skills/html-effectiveness
+ln -s ~/skills/html-effectiveness/templates ~/.cursor/skills/html-effectiveness/templates
+ln -s ~/skills/html-effectiveness/templates ~/.claude/skills/html-effectiveness/templates
 ```
 
-## 使用
+> The Skill files live under `skills/`, templates under `templates/`. The installer ensures `templates/` ends up alongside `skills/SKILL.md` so the relative `../templates/*.html` references in sub-skills resolve correctly. If you symlink manually, mirror that layout.
 
-安装后 agent 会**自动**在合适场景调用此 skill。也可以显式触发：
+## Repository layout
 
-- "用 HTML 给我做一份这个 PR 的写作"
-- "三种实现方式并排对比一下"
-- "把这个概念做成交互式解释器"
-- "给我做一份键盘翻页的幻灯片"
-
-每个模板都是单文件、零依赖、`file://` 直接打开就能用。
-
-## 试一下模板
-
-直接在浏览器打开 `templates/` 下任意一个 HTML 文件即可预览。`concept-explainer.html` 和 `prompt-tuner.html` 含真正可工作的交互逻辑（一致性哈希环、live prompt preview）。
-
-WSL 用户可以用：
-
-```bash
-wslview templates/concept-explainer.html
-# 或
-explorer.exe templates/concept-explainer.html
+```
+html-effectiveness/
+├── package.json              ← name, bin → install.js, version
+├── install.js                ← npx entry; copies to target dirs
+├── README.md
+├── LICENSE
+│
+├── skills/                   ← the actual Skill (what gets installed)
+│   ├── SKILL.md              ← main router: decision framework + 9-category routing
+│   ├── shared/
+│   │   ├── base.css          ← design tokens + shared component CSS
+│   │   └── components.html   ← reusable HTML snippet library
+│   ├── 01-explore/SKILL.md   ← exploration & planning
+│   ├── 02-review/SKILL.md    ← code review & understanding
+│   ├── 03-design/SKILL.md    ← design system & components
+│   ├── 04-proto/SKILL.md     ← animation & clickable flows
+│   ├── 05-diagram/SKILL.md   ← SVG figures & flowcharts
+│   ├── 06-slides/SKILL.md    ← keyboard slide decks
+│   ├── 07-research/SKILL.md  ← feature & concept explainers
+│   ├── 08-report/SKILL.md    ← status & postmortem
+│   └── 09-editor/SKILL.md    ← drag/configure/prompt editors
+│
+└── templates/                ← 9 single-file ready-to-fork templates
+    ├── compare.html          ← 3-column approach comparison
+    ├── plan.html             ← implementation plan / RFC
+    ├── pr.html               ← PR writeup (author side)
+    ├── diff.html             ← PR review (reviewer side, annotated diff)
+    ├── status.html           ← weekly engineering status
+    ├── postmortem.html       ← incident report / RCA
+    ├── concept.html          ← interactive concept explainer (working ring viz)
+    ├── slides.html           ← 6-slide keyboard deck
+    └── prompt.html           ← prompt tuner with live preview
 ```
 
-## 核心约束
+## Versioning
 
-每个 HTML 输出必须满足：
+Current: **v0.2.0** — first npm-distributable release with sub-skill routing.
 
-1. **单文件自包含** — HTML/CSS/JS/SVG 全内联，无 CDN 依赖
-2. **`file://` 可运行** — 不需要 server，不需要 build
-3. **现代但克制** — system font 栈、暖色调、克制动画
-4. **真实内容** — 禁 `Lorem ipsum` / `User A`，用具体场景与姓名
-5. **编辑器必带导出** — UI 状态能 → 可粘贴文本回到 agent
-6. **桌面响应式** — 1280px 和 1920px 都看得舒服
+- v0.1 (deprecated) — single-file SKILL.md monolith.
+- v0.2 — npm package + 9 sub-skills + 9 templates + `shared/`.
 
-## 灵感与归属
+Future versions will be backwards-compatible at the SKILL.md level so existing references keep working.
 
-本仓库把 [Thariq Shihipar's _The unreasonable effectiveness of HTML_](https://thariqs.github.io/html-effectiveness/) 的 20 个范式系统化为 agent 可复用的：
+## Acknowledgements
 
-- 决策框架（什么时候走 HTML，什么时候保持 markdown）
-- 设计 token 基线（暖色调 + 4 种语义色 + 8 阶间距）
-- 7 个可直接套用的整页模板
-- 跨模式的共同实现技巧（SVG 框图、diff 高亮、复制按钮、light/dark 切换）
-
-向原作致谢。
+This skill systematizes the 20 patterns from Thariq Shihipar's [The unreasonable effectiveness of HTML](https://thariqs.github.io/html-effectiveness/) into a reusable agent decision framework, shared design tokens, and forkable templates. Credit and thanks to the original.
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
+
+## Issues & contributions
+
+Bug reports and pattern suggestions: <https://github.com/Azhi-ss/html-effectiveness/issues>

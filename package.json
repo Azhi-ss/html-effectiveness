@@ -1,0 +1,50 @@
+{
+  "name": "html-effectiveness",
+  "version": "0.2.0",
+  "description": "Agent Skill that teaches Cursor / Claude Code to output single-file HTML for spatial, parallel, comparable, or interactive content. 9 categories, 20 patterns, 9 ready-to-use templates. Inspired by Thariq Shihipar's 'unreasonable effectiveness of HTML'.",
+  "bin": {
+    "html-effectiveness": "./install.js"
+  },
+  "main": "./install.js",
+  "type": "commonjs",
+  "files": [
+    "install.js",
+    "skills/",
+    "templates/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node install.js --dry-run"
+  },
+  "keywords": [
+    "cursor",
+    "claude-code",
+    "agent-skill",
+    "skill",
+    "html",
+    "ai",
+    "agent",
+    "anthropic",
+    "llm",
+    "templates",
+    "code-review",
+    "rfc",
+    "status-report",
+    "postmortem",
+    "concept-explainer"
+  ],
+  "homepage": "https://github.com/Azhi-ss/html-effectiveness#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Azhi-ss/html-effectiveness.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Azhi-ss/html-effectiveness/issues"
+  },
+  "license": "MIT",
+  "author": "Azhi-ss",
+  "engines": {
+    "node": ">=14"
+  }
+}
