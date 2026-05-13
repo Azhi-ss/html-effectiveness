@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>概念解释器 · 模板（一致性哈希示例）</title>
+<!--
+  concept-explainer.html
+  用途：抽象概念（一致性哈希、Raft、CRDT、token bucket）——让用户通过操作理解。
+  4 段：hero 散文 / 交互可视化 / 对比表 / 实战场景。
+  替换：所有 [...]，并把可视化部分换成你要解释的概念。
+  当前演示：一致性哈希环。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         font-size: 16px; line-height: 1.65; color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  .container { max-width: 880px; margin: 0 auto; padding: 64px 32px 96px; }
+  code { font-family: var(--font-mono); font-size: 0.9em;
+         background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+
+  .crumb { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em;
+           color: var(--gray-500); margin-bottom: 16px; }
+  h1 { font-size: 36px; font-weight: 500; letter-spacing: -0.015em; margin: 0 0 24px;
+       line-height: 1.2; }
+  .lede { font-size: 18px; color: var(--gray-700); max-width: 640px;
+          margin: 0 0 48px; }
+
+  h2 { font-size: 22px; font-weight: 500; margin: 48px 0 12px;
+       letter-spacing: -0.005em; }
+  p  { margin: 0 0 16px; }
+
+  /* Interactive viz */
+  .viz { background: var(--white); border: 1px solid var(--gray-300);
+         border-radius: 16px; padding: 32px; margin: 24px 0;
+         display: grid; grid-template-columns: 1fr 280px; gap: 32px;
+         align-items: center; }
+  @media (max-width: 720px) { .viz { grid-template-columns: 1fr; } }
+  .viz svg { width: 100%; max-width: 360px; aspect-ratio: 1; display: block;
+             margin: 0 auto; }
+  .viz .ring-controls { display: flex; flex-direction: column; gap: 12px; }
+  .viz .stat { display: flex; justify-content: space-between;
+               padding: 8px 0; border-bottom: 1px solid var(--gray-300);
+               font-size: 14px; }
+  .viz .stat output { font-family: var(--font-mono); font-weight: 600;
+                      color: var(--slate); }
+  .viz button { padding: 10px 14px; background: var(--white);
+                color: var(--slate); border: 1px solid var(--gray-300);
+                border-radius: 8px; cursor: pointer; font-weight: 500;
+                font-size: 13.5px; transition: background 0.15s; }
+  .viz button:hover { background: var(--gray-100); }
+  .viz button.primary { background: var(--slate); color: var(--white);
+                        border-color: var(--slate); }
+  .viz button.primary:hover { background: #2c2c29; }
+  .moved-msg { font-size: 14px; color: var(--gray-700); padding: 8px 0; }
+  .moved-msg b { color: var(--clay); font-weight: 500; }
+
+  .caption { color: var(--gray-700); font-size: 14px;
+             margin: 0 0 24px; padding-left: 16px;
+             border-left: 2px solid var(--gray-300); }
+
+  /* Comparison table */
+  table.compare { width: 100%; border-collapse: collapse; margin: 24px 0;
+                  background: var(--white); border: 1px solid var(--gray-300);
+                  border-radius: 10px; overflow: hidden; }
+  table.compare th, table.compare td { padding: 12px 16px; text-align: left;
+                                       border-bottom: 1px solid var(--gray-300);
+                                       font-size: 14px; vertical-align: top; }
+  table.compare thead th { background: var(--gray-100); font-size: 11px;
+                           text-transform: uppercase; letter-spacing: 0.06em;
+                           color: var(--gray-700); font-weight: 600; }
+  table.compare tr:last-child td { border-bottom: none; }
+  table.compare tbody th { font-weight: 500; color: var(--slate);
+                            background: var(--gray-100); }
+
+  /* Where you'll meet it */
+  .meet { padding: 20px 24px; background: rgba(217, 119, 87, 0.06);
+          border-left: 3px solid var(--clay);
+          border-radius: 0 8px 8px 0; margin: 24px 0; }
+  .meet b { color: var(--clay); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <p class="crumb">[Category, e.g. Research &amp; Learning · concept explainer]</p>
+  <h1>[Concept title, e.g. Consistent hashing, in one ring]</h1>
+  <p class="lede">[一段建立直觉的散文：问题是什么、朴素方案为何不行、这个概念怎么解决。例如 "You have K keys spread across N cache servers. A server dies, or you add one. How many keys have to move? With naive hash(key) mod N the answer is 'almost all of them.' Consistent hashing gets it down to roughly K / N. Here's why."]</p>
+
+  <h2>The trick: [一句话总结核心 idea，例如 "hash onto a circle, not a line"]</h2>
+  <p>[2-3 句解释机制，配合下面的可视化，文字不必详尽。例如 "Map both nodes and keys onto the same ring. A key belongs to the first node found by walking clockwise. When a node leaves, only the keys in its arc reassign."]</p>
+
+  <div class="viz">
+    <svg viewBox="-150 -150 300 300">
+      <circle r="120" fill="none" stroke="#D1CFC5" stroke-width="1.5" />
+      <g id="ring-arcs"><!-- 节点 arcs 由 JS 渲染 --></g>
+      <g id="ring-nodes"><!-- 节点圆点 --></g>
+      <g id="ring-keys"><!-- key 小点 --></g>
+    </svg>
+    <div class="ring-controls">
+      <div class="stat"><span>nodes</span><output id="n-count">4</output></div>
+      <div class="stat"><span>keys</span><output id="k-count">32</output></div>
+      <div class="stat"><span>moved on last change</span><output id="moved">—</output></div>
+      <button id="add" class="primary">+ Add node</button>
+      <button id="rm">− Remove a node</button>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
+  <p class="caption">[一句话注解：颜色 arc = 哪个 node 拥有；变化时只有哪部分会动。例如 "Colored arcs show ownership. Removing a node hands its arc to its clockwise neighbor; every dot outside that arc keeps its color."]</p>
+
+  <h2>Versus [比较对象，例如 hash mod N]</h2>
+  <table class="compare">
+    <thead>
+      <tr><th></th><th>[naive 方法]</th><th>[本概念]</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>[维度 1，例如 "Keys moved when N→N+1"]</th>
+        <td>[~ (N−1)/N of all keys]</td>
+        <td>[~ 1/(N+1)]</td>
+      </tr>
+      <tr>
+        <th>[维度 2，例如 "Hot-spot risk"]</th>
+        <td>[even by construction]</td>
+        <td>[uneven — fix with virtual nodes]</td>
+      </tr>
+      <tr>
+        <th>[维度 3，例如 "Lookup cost"]</th>
+        <td>[O(1)]</td>
+        <td>[O(log N)]</td>
+      </tr>
+      <tr>
+        <th>[维度 4，例如 "Used by"]</th>
+        <td>[array sharding, simple LB]</td>
+        <td>[Dynamo, Cassandra, Memcached, Envoy]</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="meet">
+    <b>Where you'll meet it</b><br>
+    [实战场景列举，让读者把概念绑定到熟悉的系统。例如 "Any time you're spreading state across a pool that changes size: cache fleets, partitioned queues, object storage, request routing with sticky sessions. The virtual-node variant is what production systems actually run."]
+  </div>
+
+</div>
+
+<script>
+  // ====== 一致性哈希环交互可视化（可保留作 demo，或换成你要解释的概念） ======
+  const palette = ['#D97757', '#788C5D', '#5C7CA3', '#C78E3F', '#B04A4A',
+                   '#3D3D3A', '#87867F', '#5e9176', '#a05a8d', '#5d8aa8'];
+  const TAU = Math.PI * 2;
+  const R_RING = 120, R_KEY = 88;
+
+  // 简单的可重入 hash → angle in [0, TAU)
+  function h(s) {
+    let x = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      x ^= s.charCodeAt(i);
+      x = Math.imul(x, 16777619);
+    }
+    return ((x >>> 0) / 0xFFFFFFFF) * TAU;
+  }
+
+  let state = { nodes: [], keys: [] };
+
+  function addNode(label) {
+    const id = label || 'node-' + (state.nodes.length + 1) + '-' + Math.random().toString(36).slice(2, 6);
+    state.nodes.push({ id, angle: h(id), color: palette[state.nodes.length % palette.length] });
+  }
+  function removeNode() {
+    if (state.nodes.length <= 1) return null;
+    const i = Math.floor(Math.random() * state.nodes.length);
+    return state.nodes.splice(i, 1)[0];
+  }
+
+  function ownerOf(angle, nodes) {
+    if (nodes.length === 0) return null;
+    const sorted = [...nodes].sort((a, b) => a.angle - b.angle);
+    for (const n of sorted) if (n.angle >= angle) return n;
+    return sorted[0]; // wrap around
+  }
+
+  function snapshotOwners() {
+    return state.keys.map(k => ownerOf(k.angle, state.nodes)?.id);
+  }
+
+  function render() {
+    const arcsG = document.getElementById('ring-arcs');
+    const nodesG = document.getElementById('ring-nodes');
+    const keysG = document.getElementById('ring-keys');
+    arcsG.innerHTML = ''; nodesG.innerHTML = ''; keysG.innerHTML = '';
+
+    const sorted = [...state.nodes].sort((a, b) => a.angle - b.angle);
+
+    // arcs
+    sorted.forEach((n, i) => {
+      const prev = sorted[(i - 1 + sorted.length) % sorted.length];
+      const start = prev.angle, end = n.angle;
+      let d = end - start; if (d <= 0) d += TAU;
+      const x1 = R_RING * Math.cos(start), y1 = R_RING * Math.sin(start);
+      const x2 = R_RING * Math.cos(end),   y2 = R_RING * Math.sin(end);
+      const largeArc = d > Math.PI ? 1 : 0;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} A ${R_RING} ${R_RING} 0 ${largeArc} 1 ${x2} ${y2}`);
+      path.setAttribute('stroke', n.color);
+      path.setAttribute('stroke-width', '6');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('opacity', '0.55');
+      arcsG.appendChild(path);
+    });
+
+    // node markers
+    state.nodes.forEach(n => {
+      const x = R_RING * Math.cos(n.angle), y = R_RING * Math.sin(n.angle);
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 7);
+      c.setAttribute('fill', n.color);
+      c.setAttribute('stroke', 'white'); c.setAttribute('stroke-width', '2');
+      nodesG.appendChild(c);
+    });
+
+    // keys
+    state.keys.forEach(k => {
+      const owner = ownerOf(k.angle, state.nodes);
+      const x = R_KEY * Math.cos(k.angle), y = R_KEY * Math.sin(k.angle);
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 3);
+      c.setAttribute('fill', owner ? owner.color : '#87867F');
+      keysG.appendChild(c);
+    });
+
+    document.getElementById('n-count').textContent = state.nodes.length;
+    document.getElementById('k-count').textContent = state.keys.length;
+  }
+
+  function init() {
+    state.nodes = []; state.keys = [];
+    for (let i = 0; i < 4; i++) addNode();
+    for (let i = 0; i < 32; i++) state.keys.push({ id: 'k' + i, angle: h('k' + i) });
+    document.getElementById('moved').textContent = '—';
+    render();
+  }
+
+  function recordChange(prev) {
+    const now = snapshotOwners();
+    const moved = prev.filter((p, i) => p !== now[i]).length;
+    document.getElementById('moved').textContent = moved + ' / ' + state.keys.length;
+  }
+
+  document.getElementById('add').onclick = () => {
+    const prev = snapshotOwners(); addNode(); render(); recordChange(prev);
+  };
+  document.getElementById('rm').onclick = () => {
+    const prev = snapshotOwners(); removeNode(); render(); recordChange(prev);
+  };
+  document.getElementById('reset').onclick = init;
+
+  init();
+</script>
+</body>
+</html>

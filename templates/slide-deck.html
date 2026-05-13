@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻灯片 · 模板</title>
+<!--
+  slide-deck.html
+  用途：开会现场讲——左/右键翻页，浏览器全屏，无 build。
+  每个 <section class="slide"> 是一页。第一张默认显示。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  code { font-family: var(--font-mono); font-size: 0.9em;
+         background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+
+  .deck { width: 100vw; height: 100vh; overflow: hidden; }
+  .slide { display: none; min-height: 100vh; padding: 80px 100px;
+           flex-direction: column; gap: 24px; }
+  .slide.active { display: flex; }
+
+  .crumb { font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em;
+           color: var(--gray-500); margin: 0; }
+
+  h1 { font-size: 56px; font-weight: 500; line-height: 1.1;
+       letter-spacing: -0.015em; margin: 0; max-width: 14ch; }
+  h2 { font-size: 36px; font-weight: 500; line-height: 1.2;
+       letter-spacing: -0.01em; margin: 0; }
+  h3 { font-size: 22px; font-weight: 500; margin: 0; }
+  p  { font-size: 22px; line-height: 1.55; color: var(--gray-700);
+       margin: 0; max-width: 60ch; }
+
+  /* Slide-specific layouts */
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr);
+               gap: 32px; flex: 1; align-content: start; margin-top: 24px; }
+  .three-col article { padding: 24px; background: var(--white);
+                       border: 1px solid var(--gray-300); border-radius: 12px;
+                       display: flex; flex-direction: column; gap: 12px; }
+  .three-col h3 { color: var(--clay); }
+  .three-col p { font-size: 17px; }
+
+  .progress-list { display: flex; flex-direction: column; gap: 24px;
+                   margin-top: 24px; }
+  .progress-list .item { display: grid; grid-template-columns: 1fr auto;
+                          gap: 16px; align-items: baseline; padding: 16px 20px;
+                          background: var(--white); border: 1px solid var(--gray-300);
+                          border-radius: 10px; }
+  .progress-list .item h3 { font-size: 22px; }
+  .progress-list .item p  { font-size: 17px; margin-top: 6px; }
+  .progress-list .pct { font-family: var(--font-mono); color: var(--clay);
+                        font-weight: 500; font-size: 22px; }
+
+  .metrics-row { display: grid; grid-template-columns: repeat(2, 1fr);
+                 gap: 24px; flex: 1; align-content: center; margin-top: 24px; }
+  .metric { padding: 32px; background: var(--white);
+            border: 1px solid var(--gray-300); border-radius: 12px; }
+  .metric .num { font-size: 72px; font-weight: 500; line-height: 1;
+                 letter-spacing: -0.02em; color: var(--slate); }
+  .metric .label { font-size: 18px; color: var(--gray-700); margin-top: 12px; }
+  .metric .delta { font-size: 14px; color: var(--success); margin-top: 4px; }
+
+  .decision { padding: 32px; background: rgba(217, 119, 87, 0.08);
+              border-left: 4px solid var(--clay); border-radius: 0 12px 12px 0;
+              margin-top: 16px; }
+  .decision h3 { color: var(--clay); margin-bottom: 12px; font-size: 24px; }
+  .decision p { font-size: 18px; }
+  .options { display: flex; gap: 16px; margin-top: 24px; }
+  .options .opt { flex: 1; padding: 20px; background: var(--white);
+                  border: 1px solid var(--gray-300); border-radius: 10px;
+                  font-size: 18px; }
+  .options .opt b { display: block; color: var(--clay); margin-bottom: 8px; }
+
+  ul.next { list-style: none; padding: 0; margin-top: 16px; }
+  ul.next li { padding: 14px 0; border-bottom: 1px solid var(--gray-300);
+               font-size: 20px; display: flex; gap: 16px; }
+  ul.next li::before { content: '→'; color: var(--clay); flex-shrink: 0; }
+  ul.next li:last-child { border-bottom: none; }
+
+  .closer { font-size: 18px; color: var(--gray-700); }
+  .closer .kbd { font-family: var(--font-mono); font-size: 14px;
+                 padding: 2px 6px; border-radius: 4px;
+                 border: 1px solid var(--gray-300); background: var(--white); }
+
+  /* footer pager */
+  .pager { position: fixed; bottom: 24px; right: 32px;
+           color: var(--gray-500); font-family: var(--font-mono);
+           font-size: 14px; user-select: none; pointer-events: none; }
+  .help { position: fixed; bottom: 24px; left: 32px;
+          color: var(--gray-500); font-size: 13px; user-select: none; }
+  .help .kbd { font-family: var(--font-mono); padding: 1px 5px;
+               border: 1px solid var(--gray-300); border-radius: 3px;
+               margin: 0 2px; background: var(--white); }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- Slide 1 · Title -->
+  <section class="slide active">
+    <p class="crumb">[Team / context, e.g. Platform Eng — Week of Mar 10]</p>
+    <h1>[一句标题，例如 "Platform Eng — Week of Mar 10"]</h1>
+    <p>[副标题或 sub-claim：这次分享要讲什么、要做什么决定。例如 "What shipped, what's moving, and one decision we need from the room before the Acme 2.4 cut."]</p>
+  </section>
+
+  <!-- Slide 2 · Three things shipped -->
+  <section class="slide">
+    <p class="crumb">Shipped this week</p>
+    <h2>[过渡标题，例如 "Three things out the door"]</h2>
+    <div class="three-col">
+      <article>
+        <h3>[Item 1]</h3>
+        <p>[一两句描述，含具体细节而非泛泛而谈。]</p>
+        <code>[#PR or link]</code>
+      </article>
+      <article>
+        <h3>[Item 2]</h3>
+        <p>[描述]</p>
+        <code>[#PR]</code>
+      </article>
+      <article>
+        <h3>[Item 3]</h3>
+        <p>[描述]</p>
+        <code>[#PR]</code>
+      </article>
+    </div>
+  </section>
+
+  <!-- Slide 3 · In progress -->
+  <section class="slide">
+    <p class="crumb">In progress</p>
+    <h2>[Heading, e.g. "Carrying into next week"]</h2>
+    <div class="progress-list">
+      <div class="item">
+        <div>
+          <h3>[Workstream 1]</h3>
+          <p>[当前进度具体描述：剩什么没做。]</p>
+        </div>
+        <div class="pct">~[70]%</div>
+      </div>
+      <div class="item">
+        <div>
+          <h3>[Workstream 2]</h3>
+          <p>[描述]</p>
+        </div>
+        <div class="pct">~[35]%</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4 · Metrics -->
+  <section class="slide">
+    <p class="crumb">Metrics</p>
+    <h2>[Heading, e.g. "Numbers we watch"]</h2>
+    <div class="metrics-row">
+      <div class="metric">
+        <div class="num">[184]ms</div>
+        <div class="label">[API p95 latency]</div>
+        <div class="delta">[↓ 12% wk/wk]</div>
+      </div>
+      <div class="metric">
+        <div class="num">[0.21]%</div>
+        <div class="label">[Background job error rate]</div>
+        <div class="delta">[↓ 0.08pp]</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5 · Decision needed -->
+  <section class="slide">
+    <p class="crumb">Decision needed</p>
+    <h2>[Heading, e.g. "One call to make"]</h2>
+    <div class="decision">
+      <h3>[决定的具体问题]</h3>
+      <p>[一段背景：为什么现在需要决定、各选项的代价。]</p>
+    </div>
+    <div class="options">
+      <div class="opt">
+        <b>A — [Option A label]</b>
+        <span>[Option A 的代价 / 收益]</span>
+      </div>
+      <div class="opt">
+        <b>B — [Option B label]</b>
+        <span>[Option B 的代价 / 收益]</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6 · Next & closer -->
+  <section class="slide">
+    <p class="crumb">Next week · On deck</p>
+    <h2>[Heading, e.g. "What's next"]</h2>
+    <ul class="next">
+      <li>[下周计划 1 — 具体]</li>
+      <li>[下周计划 2 — 具体]</li>
+      <li>[下周计划 3 — 具体]</li>
+    </ul>
+    <p class="closer" style="margin-top:48px">
+      Questions → [where to ask, e.g. drop them in #platform or grab anyone after standup].
+    </p>
+  </section>
+
+</div>
+
+<div class="pager">1 / 6</div>
+<div class="help">
+  <span class="kbd">←</span><span class="kbd">→</span> navigate ·
+  <span class="kbd">f</span> fullscreen ·
+  <span class="kbd">.</span> first slide
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const pager = document.querySelector('.pager');
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    pager.textContent = (i + 1) + ' / ' + slides.length;
+  }
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault(); show(i + 1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault(); show(i - 1);
+    }
+    if (e.key === '.' || e.key === 'Home') show(0);
+    if (e.key === 'f') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+  show(0);
+</script>
+</body>
+</html>

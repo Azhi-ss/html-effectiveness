@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实现计划 · 模板</title>
+<!--
+  implementation-plan.html
+  用途：方案选定后给出"工程版 RFC"——多周工作、跨包、有数据流变化、要交评审。
+  6 块固定区域：milestones / data flow / mockups / key code / risks / open questions。
+  替换：[...] 占位为真实场景。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         font-size: 16px; line-height: 1.55; color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 56px 32px 96px; }
+  code { font-family: var(--font-mono); font-size: 0.9em;
+         background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+  pre { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;
+        margin: 0; padding: 16px; background: var(--gray-100);
+        border-radius: 8px; overflow: auto; }
+  pre code { background: none; padding: 0; }
+
+  /* ---- meta header ---- */
+  header.meta h1 { font-size: 32px; font-weight: 500; letter-spacing: -0.01em;
+                   margin: 0 0 24px; }
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr);
+               gap: 16px; margin: 0 0 56px; padding: 20px;
+               background: var(--white); border: 1px solid var(--gray-300);
+               border-radius: 12px; }
+  .meta-grid > div { display: flex; flex-direction: column; gap: 4px; }
+  .meta-grid dt { font-size: 12px; font-weight: 600; text-transform: uppercase;
+                  letter-spacing: 0.06em; color: var(--gray-500); }
+  .meta-grid dd { margin: 0; font-size: 18px; color: var(--slate); font-weight: 500; }
+
+  /* ---- numbered sections ---- */
+  section.step { margin-bottom: 56px; position: relative; padding-left: 56px; }
+  .step-no { position: absolute; left: 0; top: 0;
+             width: 36px; height: 36px; border-radius: 50%;
+             background: var(--slate); color: var(--white);
+             display: grid; place-items: center;
+             font-family: var(--font-mono); font-weight: 600; font-size: 14px; }
+  section.step h2 { font-size: 22px; font-weight: 500; margin: 0 0 8px;
+                    letter-spacing: -0.005em; }
+  section.step > p:first-of-type { color: var(--gray-700); margin: 0 0 24px;
+                                    max-width: 720px; }
+
+  /* ---- timeline ---- */
+  ol.timeline { list-style: none; padding: 0; margin: 0; }
+  ol.timeline li { padding: 16px 20px; background: var(--white);
+                   border: 1px solid var(--gray-300); border-radius: 10px;
+                   margin-bottom: 12px; }
+  ol.timeline time { display: inline-block; padding: 2px 8px;
+                     background: var(--oat); color: var(--gray-700);
+                     font-size: 12px; font-weight: 500; border-radius: 4px;
+                     margin-bottom: 6px; }
+  ol.timeline h3 { margin: 0 0 6px; font-size: 16px; font-weight: 500; }
+  ol.timeline p  { margin: 0; color: var(--gray-700); font-size: 14px; }
+
+  /* ---- data flow svg ---- */
+  .dataflow { background: var(--white); border: 1px solid var(--gray-300);
+              border-radius: 12px; padding: 24px; }
+  .dataflow svg { width: 100%; height: auto; }
+  .dataflow .node-bg { fill: var(--gray-100); stroke: var(--gray-300); }
+  .dataflow .node-label { fill: var(--slate); font-size: 12px;
+                          font-family: var(--font-mono); }
+  .dataflow .node-sub { fill: var(--gray-500); font-size: 10px; }
+  .dataflow .edge { stroke: var(--slate); fill: none; stroke-width: 1.5; }
+  .dataflow .edge.realtime { stroke: var(--clay); stroke-dasharray: 4 4; }
+  .dataflow .edge-label { fill: var(--gray-700); font-size: 11px; }
+  .dataflow .legend { display: flex; gap: 20px; margin-top: 12px;
+                      font-size: 12px; color: var(--gray-700); }
+  .dataflow .legend span::before { content: ''; display: inline-block;
+                                    width: 24px; height: 0; vertical-align: middle;
+                                    margin-right: 6px; border-top: 1.5px solid var(--slate); }
+  .dataflow .legend .dashed::before { border-top-style: dashed;
+                                       border-color: var(--clay); }
+
+  /* ---- mockups ---- */
+  .mockups { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+  @media (max-width: 800px) { .mockups { grid-template-columns: 1fr; } }
+  .mockup { background: var(--white); border: 1px solid var(--gray-300);
+            border-radius: 10px; padding: 16px; }
+  .mockup .mock-label { font-size: 12px; color: var(--gray-500);
+                        text-transform: uppercase; letter-spacing: 0.06em;
+                        margin-bottom: 12px; }
+  .mock-card { padding: 14px; border: 1px solid var(--gray-300);
+               border-radius: 8px; background: var(--ivory);
+               margin-bottom: 10px; }
+  .mock-card h4 { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
+  .mock-card .mock-meta { font-size: 12px; color: var(--gray-500); margin-bottom: 12px; }
+  .mock-comment { display: flex; gap: 10px; padding: 10px 0;
+                  border-top: 1px solid var(--gray-300); }
+  .mock-avatar { width: 28px; height: 28px; border-radius: 50%;
+                 background: var(--clay); color: white;
+                 display: grid; place-items: center;
+                 font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .mock-comment p { margin: 0; font-size: 13px; }
+  .mock-comment .mock-author { font-weight: 500; font-size: 13px; }
+  .mock-input { display: flex; gap: 8px; padding: 10px 0; }
+  .mock-input input { flex: 1; padding: 8px 12px; border: 1px solid var(--gray-300);
+                      border-radius: 6px; font-size: 13px; }
+  .mock-input button { padding: 8px 14px; background: var(--slate); color: white;
+                       border: none; border-radius: 6px; font-size: 13px;
+                       cursor: pointer; }
+
+  /* ---- key code ---- */
+  .key-code details { margin-bottom: 12px; background: var(--white);
+                      border: 1px solid var(--gray-300); border-radius: 10px;
+                      overflow: hidden; }
+  .key-code summary { padding: 12px 16px; cursor: pointer;
+                      font-family: var(--font-mono); font-size: 13px;
+                      background: var(--gray-100); list-style: none; }
+  .key-code summary::-webkit-details-marker { display: none; }
+  .key-code summary::before { content: '▸ '; color: var(--gray-500); }
+  .key-code details[open] summary::before { content: '▾ '; }
+  .key-code details[open] summary { border-bottom: 1px solid var(--gray-300); }
+  .key-code pre { border-radius: 0; }
+
+  /* ---- risks ---- */
+  table.risks { width: 100%; border-collapse: collapse;
+                background: var(--white); border: 1px solid var(--gray-300);
+                border-radius: 10px; overflow: hidden; }
+  table.risks th, table.risks td { padding: 14px 16px; text-align: left;
+                                    border-bottom: 1px solid var(--gray-300);
+                                    vertical-align: top; }
+  table.risks th { font-size: 11px; text-transform: uppercase;
+                   letter-spacing: 0.06em; color: var(--gray-700);
+                   background: var(--gray-100); font-weight: 600; }
+  table.risks tr:last-child td { border-bottom: none; }
+  table.risks td:nth-child(2) { width: 80px; }
+  .sev { display: inline-block; padding: 2px 8px; border-radius: 4px;
+         font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+  .sev.high { background: rgba(176, 74, 74, 0.15); color: var(--danger); }
+  .sev.med  { background: rgba(199, 142, 63, 0.15); color: var(--warning); }
+  .sev.low  { background: rgba(135, 134, 127, 0.15); color: var(--gray-700); }
+
+  /* ---- open questions ---- */
+  .oq { background: var(--white); border: 1px solid var(--gray-300);
+        border-left: 3px solid var(--info); border-radius: 0 10px 10px 0;
+        padding: 16px 20px; margin-bottom: 12px; }
+  .oq h3 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
+  .oq p { margin: 0 0 8px; color: var(--gray-700); font-size: 14px; }
+  .oq .decide { font-size: 13px; color: var(--info); font-style: italic; margin: 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="meta">
+    <h1>Implementation plan — [Feature name, e.g. Comment threads on task cards]</h1>
+    <dl class="meta-grid">
+      <div><dt>Effort</dt><dd>~[2 weeks]</dd></div>
+      <div><dt>Surfaces touched</dt><dd>[3 packages]</dd></div>
+      <div><dt>New tables</dt><dd>[2]</dd></div>
+      <div><dt>Feature flag</dt><dd><code>[flag_name_v1]</code></dd></div>
+    </dl>
+  </header>
+
+  <section class="step">
+    <span class="step-no">01</span>
+    <h2>Milestones</h2>
+    <p>[Ship in N slices, each independently reviewable. Nothing user-visible until the last slice.]</p>
+    <ol class="timeline">
+      <li><time>Week 1 · Mon–Tue</time>
+        <h3>[Slice 1 name, e.g. Schema &amp; API contract]</h3>
+        <p>[一两句具体说明，包括产物：表/迁移/接口/测试。]</p>
+      </li>
+      <li><time>Week 1 · Wed–Fri</time>
+        <h3>[Slice 2]</h3>
+        <p>[...]</p>
+      </li>
+      <li><time>Week 2 · Mon–Wed</time>
+        <h3>[Slice 3]</h3>
+        <p>[...]</p>
+      </li>
+      <li><time>Week 2 · Thu–Fri</time>
+        <h3>[Slice 4 — flag ramp + docs]</h3>
+        <p>[...]</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="step">
+    <span class="step-no">02</span>
+    <h2>Data flow</h2>
+    <p>[一句话说明实线 = 请求/响应路径，虚线 = 异步 fan-out / realtime。]</p>
+    <div class="dataflow">
+      <svg viewBox="0 0 800 320">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
+          </marker>
+          <marker id="arr-clay" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#D97757" />
+          </marker>
+        </defs>
+
+        <!-- 节点 1: web app -->
+        <g transform="translate(40,120)">
+          <rect class="node-bg" width="140" height="80" rx="8" />
+          <text class="node-label" x="70" y="32" text-anchor="middle">apps/web</text>
+          <text class="node-sub"   x="70" y="50" text-anchor="middle">React Query cache</text>
+          <text class="node-sub"   x="70" y="64" text-anchor="middle">optimistic insert</text>
+        </g>
+
+        <!-- 节点 2: API -->
+        <g transform="translate(240,120)">
+          <rect class="node-bg" width="140" height="80" rx="8" />
+          <text class="node-label" x="70" y="32" text-anchor="middle">tRPC router</text>
+          <text class="node-sub"   x="70" y="50" text-anchor="middle">packages/api</text>
+          <text class="node-sub"   x="70" y="64" text-anchor="middle">[mutation.create]</text>
+        </g>
+
+        <!-- 节点 3: DB -->
+        <g transform="translate(440,120)">
+          <rect class="node-bg" width="140" height="80" rx="8" />
+          <text class="node-label" x="70" y="32" text-anchor="middle">postgres</text>
+          <text class="node-sub"   x="70" y="50" text-anchor="middle">packages/db</text>
+          <text class="node-sub"   x="70" y="64" text-anchor="middle">[table_name]</text>
+        </g>
+
+        <!-- 节点 4: realtime channel -->
+        <g transform="translate(440,240)">
+          <rect class="node-bg" width="140" height="60" rx="8"
+                style="fill: rgba(217,119,87,0.08); stroke: #D97757" />
+          <text class="node-label" x="70" y="26" text-anchor="middle"
+                style="fill: #D97757">realtime channel</text>
+          <text class="node-sub"   x="70" y="44" text-anchor="middle">[topic_name]</text>
+        </g>
+
+        <!-- 节点 5: other viewers -->
+        <g transform="translate(640,240)">
+          <rect class="node-bg" width="140" height="60" rx="8" />
+          <text class="node-label" x="70" y="26" text-anchor="middle">Other viewers</text>
+          <text class="node-sub"   x="70" y="44" text-anchor="middle">subscribed clients</text>
+        </g>
+
+        <!-- 边: web → api → db -->
+        <path class="edge" d="M 180 160 L 240 160" marker-end="url(#arr)" />
+        <text class="edge-label" x="195" y="153">submit</text>
+
+        <path class="edge" d="M 380 160 L 440 160" marker-end="url(#arr)" />
+        <text class="edge-label" x="395" y="153">INSERT</text>
+
+        <!-- 边: db → realtime -->
+        <path class="edge realtime" d="M 510 200 L 510 240" marker-end="url(#arr-clay)" />
+        <text class="edge-label" x="520" y="225" style="fill:#D97757">broadcast</text>
+
+        <!-- 边: realtime → other viewers -->
+        <path class="edge realtime" d="M 580 270 L 640 270" marker-end="url(#arr-clay)" />
+        <text class="edge-label" x="600" y="263" style="fill:#D97757">live append</text>
+
+        <!-- 边: other viewers → cache reconcile -->
+        <path class="edge realtime" d="M 640 270 Q 400 30 110 130" marker-end="url(#arr-clay)" />
+        <text class="edge-label" x="350" y="55" style="fill:#D97757">reconcile temp id</text>
+      </svg>
+      <div class="legend">
+        <span>Solid · request/response</span>
+        <span class="dashed">Dashed · realtime fan-out</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="step">
+    <span class="step-no">03</span>
+    <h2>Mockups</h2>
+    <p>[Not pixel-final — just enough that reviewer and you agree on layout / nesting / placement.]</p>
+    <div class="mockups">
+
+      <div class="mockup">
+        <div class="mock-label">A · [Mockup name, e.g. Thread inside an open task card]</div>
+        <div class="mock-card">
+          <h4>[Card title, e.g. Ship onboarding empty-state rewrite]</h4>
+          <div class="mock-meta">[BIR-1142 · Assigned to Priya · Due Fri]</div>
+
+          <div class="mock-comment">
+            <div class="mock-avatar">JM</div>
+            <div>
+              <div class="mock-author">[Author name]</div>
+              <p>[Realistic comment text, not Lorem ipsum.]</p>
+            </div>
+          </div>
+          <div class="mock-comment">
+            <div class="mock-avatar" style="background:var(--info)">PS</div>
+            <div>
+              <div class="mock-author">[Reply author]</div>
+              <p>[Realistic reply text.]</p>
+            </div>
+          </div>
+
+          <div class="mock-input">
+            <input placeholder="Add a comment…" />
+            <button>Post</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mockup">
+        <div class="mock-label">B · [Second mockup, e.g. Sidebar unread digest]</div>
+        <div class="mock-comment" style="padding: 12px; border-top: none;
+             border: 1px solid var(--gray-300); border-radius: 8px; margin-bottom: 8px;">
+          <div class="mock-avatar">JM</div>
+          <p style="font-size:13px"><b>Jonah</b> commented on BIR-1142 — "[excerpt]"</p>
+        </div>
+        <div class="mock-comment" style="padding: 12px; border-top: none;
+             border: 1px solid var(--gray-300); border-radius: 8px; margin-bottom: 8px;">
+          <div class="mock-avatar" style="background:var(--info)">AK</div>
+          <p style="font-size:13px"><b>Aiko</b> mentioned you on BIR-1098 — "[excerpt]"</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="step key-code">
+    <span class="step-no">04</span>
+    <h2>Key code</h2>
+    <p>[The two pieces most likely to be done wrong — usually a migration and the trickiest mutation.]</p>
+
+    <details open>
+      <summary>[file path, e.g. packages/db/migrations/0042_comments.sql]</summary>
+<pre><code>[实际可运行的 SQL/代码片段，10-30 行]
+[包含真实的 column、index、约束]</code></pre>
+    </details>
+
+    <details>
+      <summary>[file path, e.g. apps/web/hooks/useAddComment.ts]</summary>
+<pre><code>[第二段关键代码 — 通常是 optimistic mutation / cache reconciliation 类]</code></pre>
+    </details>
+  </section>
+
+  <section class="step">
+    <span class="step-no">05</span>
+    <h2>Risks &amp; mitigations</h2>
+    <table class="risks">
+      <thead>
+        <tr><th>Risk</th><th>Sev</th><th>Mitigation</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>[具体风险描述，例如 "Realtime duplicate: socket append races with HTTP response."]</td>
+          <td><span class="sev high">HIGH</span></td>
+          <td>[具体 mitigation，例如 "Dedupe on server-assigned id; temp rows filtered on reconcile."]</td>
+        </tr>
+        <tr>
+          <td>[第二个风险]</td>
+          <td><span class="sev med">MED</span></td>
+          <td>[mitigation]</td>
+        </tr>
+        <tr>
+          <td>[第三个风险]</td>
+          <td><span class="sev low">LOW</span></td>
+          <td>[mitigation]</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="step">
+    <span class="step-no">06</span>
+    <h2>Open questions</h2>
+
+    <article class="oq">
+      <h3>[问题 1，例如 "Do we allow editing, or only delete-and-repost?"]</h3>
+      <p>[简要分析两种选择各自的代价。]</p>
+      <p class="decide">Decide with · [stakeholder, e.g. design], before [milestone, e.g. slice 2]</p>
+    </article>
+
+    <article class="oq">
+      <h3>[问题 2]</h3>
+      <p>[分析]</p>
+      <p class="decide">Decide with · [...], before [...]</p>
+    </article>
+  </section>
+
+</div>
+</body>
+</html>

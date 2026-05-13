@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三方案并排对比 · 模板</title>
+<!--
+  visual-comparison.html
+  用途：当用户问"这事怎么做"且有 2-4 种合理实现路径时，并排展示让用户能"指着选"。
+  替换：所有 [...] 占位、Approach 名称、代码、Pro/Con 条目、指标。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         font-size: 16px; line-height: 1.55; color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5; --oat: #E3DACC;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  }
+  .container { max-width: 1280px; margin: 0 auto; padding: 48px 24px; }
+  header.page { margin-bottom: 32px; }
+  header.page h1 { font-size: 28px; font-weight: 500; margin: 0 0 8px;
+                   letter-spacing: -0.01em; }
+  header.page p  { color: var(--gray-700); margin: 0; max-width: 720px; }
+
+  .approaches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 1100px) { .approaches { grid-template-columns: 1fr; } }
+
+  .approach { display: flex; flex-direction: column; gap: 16px;
+              padding: 20px; border: 1px solid var(--gray-300);
+              border-radius: 12px; background: var(--white); }
+  .approach > header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px;
+         font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+         text-transform: uppercase; background: var(--clay); color: white; }
+  .approach h2 { font-size: 18px; font-weight: 500; margin: 0; }
+
+  pre { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;
+        margin: 0; padding: 14px; background: var(--gray-100);
+        border-radius: 8px; overflow: auto; max-height: 360px; }
+  pre code { background: none; padding: 0; }
+
+  table.proscons { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.proscons thead th { text-align: left; padding: 8px 0;
+                            border-bottom: 1px solid var(--gray-300);
+                            font-size: 11px; text-transform: uppercase;
+                            letter-spacing: 0.06em; color: var(--gray-700);
+                            font-weight: 600; }
+  table.proscons th:first-child { color: var(--success); }
+  table.proscons th:last-child  { color: var(--danger); }
+  table.proscons td { padding: 8px 12px 8px 0; vertical-align: top; }
+  table.proscons td:first-child { width: 50%; padding-right: 16px;
+                                  border-right: 1px dashed var(--gray-300); }
+  table.proscons td:last-child  { padding-left: 16px; }
+  table.proscons code { background: var(--gray-100); padding: 1px 5px;
+                        border-radius: 3px; font-size: 0.92em; }
+
+  footer.metrics { display: flex; gap: 16px; flex-wrap: wrap;
+                   font-size: 12.5px; color: var(--gray-700);
+                   padding-top: 12px; border-top: 1px solid var(--gray-300); }
+  footer.metrics b { color: var(--slate); font-weight: 500; }
+
+  .recommendation { margin-top: 32px; padding: 20px 24px;
+                    background: rgba(217, 119, 87, 0.08);
+                    border-left: 3px solid var(--clay);
+                    border-radius: 0 8px 8px 0; }
+  .recommendation strong { color: var(--clay); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="page">
+    <h1>[标题：要解决的具体问题，例如 "Debounced search — three approaches"]</h1>
+    <p>[一两句上下文：这是在哪个 surface、为什么有多种实现、用户应该按什么标准选。例如 "Triggered as the user types in the task filter. Choose by bundle cost, reuse, and how visible the delay constant should be."]</p>
+  </header>
+
+  <div class="approaches">
+
+    <article class="approach">
+      <header>
+        <span class="tag">Approach 1</span>
+        <h2>[简短名称，例如 "Inline useEffect"]</h2>
+      </header>
+
+<pre><code>// [文件路径]
+[最小可运行的代码片段，5-15 行]</code></pre>
+
+      <table class="proscons">
+        <thead><tr><th>Pro</th><th>Con</th></tr></thead>
+        <tbody>
+          <tr><td>[优点 1，具体]</td><td>[缺点 1，具体]</td></tr>
+          <tr><td>[优点 2]</td><td>[缺点 2]</td></tr>
+          <tr><td>[优点 3]</td><td>[缺点 3]</td></tr>
+        </tbody>
+      </table>
+
+      <footer class="metrics">
+        <span>Bundle <b>+0 kb</b></span>
+        <span>Test <b>medium</b></span>
+        <span>Reuse <b>low</b></span>
+        <span>SSR <b>yes</b></span>
+      </footer>
+    </article>
+
+    <article class="approach">
+      <header>
+        <span class="tag" style="background: var(--info)">Approach 2</span>
+        <h2>[名称，例如 "Custom useDebounce hook"]</h2>
+      </header>
+
+<pre><code>// src/hooks/useDebounce.ts
+[代码片段]</code></pre>
+
+      <table class="proscons">
+        <thead><tr><th>Pro</th><th>Con</th></tr></thead>
+        <tbody>
+          <tr><td>[优点 1]</td><td>[缺点 1]</td></tr>
+          <tr><td>[优点 2]</td><td>[缺点 2]</td></tr>
+          <tr><td>[优点 3]</td><td>[缺点 3]</td></tr>
+        </tbody>
+      </table>
+
+      <footer class="metrics">
+        <span>Bundle <b>+0.2 kb</b></span>
+        <span>Test <b>high</b></span>
+        <span>Reuse <b>high</b></span>
+        <span>SSR <b>yes</b></span>
+      </footer>
+    </article>
+
+    <article class="approach">
+      <header>
+        <span class="tag" style="background: var(--gray-500)">Approach 3</span>
+        <h2>[名称，例如 "use-debounce library"]</h2>
+      </header>
+
+<pre><code>import { useDebouncedCallback } from 'use-debounce';
+[代码片段]</code></pre>
+
+      <table class="proscons">
+        <thead><tr><th>Pro</th><th>Con</th></tr></thead>
+        <tbody>
+          <tr><td>[优点 1]</td><td>[缺点 1]</td></tr>
+          <tr><td>[优点 2]</td><td>[缺点 2]</td></tr>
+          <tr><td>[优点 3]</td><td>[缺点 3]</td></tr>
+        </tbody>
+      </table>
+
+      <footer class="metrics">
+        <span>Bundle <b>+1.4 kb</b></span>
+        <span>Test <b>high</b></span>
+        <span>Reuse <b>high</b></span>
+        <span>SSR <b>yes</b></span>
+      </footer>
+    </article>
+
+  </div>
+
+  <aside class="recommendation">
+    <strong>建议：</strong>
+    [一段话给出 agent 的判断与理由。例如 "If this is the first place we need debouncing, go with Approach 1. As soon as a second feature wants it, lift to Approach 2. Approach 3 only if you also need leading/trailing/maxWait variants — otherwise the dependency cost outweighs the 1.4 kb."]
+  </aside>
+
+</div>
+</body>
+</html>

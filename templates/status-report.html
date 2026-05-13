@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>状态周报 · 模板</title>
+<!--
+  status-report.html
+  用途：周一上午发的"上周做了什么 / 这周做什么"状态报告。
+  5 段：4 大 KPI / Highlights / Shipped 表 / Velocity 柱图 / Carryover。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         font-size: 16px; line-height: 1.55; color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  .container { max-width: 1080px; margin: 0 auto; padding: 56px 32px 96px; }
+  code { font-family: var(--font-mono); font-size: 0.88em;
+         background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+
+  header.report { display: flex; justify-content: space-between; align-items: baseline;
+                  margin-bottom: 32px; padding-bottom: 20px;
+                  border-bottom: 1px solid var(--gray-300); }
+  header.report h1 { font-size: 24px; font-weight: 500; margin: 0;
+                     letter-spacing: -0.005em; }
+  header.report .week { color: var(--gray-700); font-size: 14px; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr);
+          gap: 16px; margin-bottom: 48px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { padding: 20px; border-radius: 12px; background: var(--white);
+         border: 1px solid var(--gray-300); display: flex;
+         flex-direction: column; gap: 4px; }
+  .kpi .num { font-size: 36px; font-weight: 500; color: var(--slate);
+              letter-spacing: -0.02em; line-height: 1; }
+  .kpi .label { color: var(--gray-700); font-size: 13px; margin-top: 6px; }
+  .kpi .delta { font-size: 12px; margin-top: 4px;
+                color: var(--gray-500); }
+  .kpi .delta.up   { color: var(--success); }
+  .kpi .delta.down { color: var(--danger); }
+
+  h2 { font-size: 18px; font-weight: 500; margin: 48px 0 16px;
+       padding-bottom: 8px; border-bottom: 1px solid var(--gray-300); }
+
+  /* Highlights */
+  ul.highlights { list-style: none; padding: 0; margin: 0; }
+  ul.highlights li { padding: 12px 0; border-bottom: 1px solid var(--gray-300);
+                     display: flex; gap: 12px; }
+  ul.highlights li::before { content: '●'; color: var(--clay); flex-shrink: 0; }
+  ul.highlights li:last-child { border-bottom: none; }
+  ul.highlights b { font-weight: 500; }
+
+  /* Shipped table */
+  table.shipped { width: 100%; border-collapse: collapse;
+                  background: var(--white); border: 1px solid var(--gray-300);
+                  border-radius: 10px; overflow: hidden; }
+  table.shipped th, table.shipped td {
+    padding: 12px 16px; text-align: left;
+    border-bottom: 1px solid var(--gray-300); font-size: 14px;
+  }
+  table.shipped th { font-size: 11px; text-transform: uppercase;
+                     letter-spacing: 0.06em; color: var(--gray-700);
+                     background: var(--gray-100); font-weight: 600; }
+  table.shipped tr:last-child td { border-bottom: none; }
+  table.shipped td:first-child { font-family: var(--font-mono); color: var(--info);
+                                 width: 80px; }
+  .risk-pill { display: inline-block; padding: 2px 8px;
+               border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .risk-pill.low  { background: rgba(120,140,93,0.15); color: var(--success); }
+  .risk-pill.med  { background: rgba(199,142,63,0.15); color: var(--warning); }
+  .risk-pill.high { background: rgba(176,74,74,0.15); color: var(--danger); }
+
+  /* Velocity bar chart */
+  .velocity { background: var(--white); border: 1px solid var(--gray-300);
+              border-radius: 12px; padding: 24px; }
+  .velocity .chart { display: flex; align-items: flex-end; gap: 12px;
+                     height: 140px; padding-bottom: 24px;
+                     border-bottom: 1px solid var(--gray-300); }
+  .velocity .bar { flex: 1; display: flex; flex-direction: column;
+                   align-items: center; gap: 6px; min-width: 0; }
+  .velocity .bar .col { width: 100%; max-width: 56px;
+                        background: var(--clay); border-radius: 4px 4px 0 0;
+                        position: relative; }
+  .velocity .bar .col::before { content: attr(data-v); position: absolute;
+                                top: -22px; left: 50%; transform: translateX(-50%);
+                                font-size: 12px; color: var(--gray-700);
+                                font-weight: 500; }
+  .velocity .bar small { color: var(--gray-500); font-size: 12px; }
+  .velocity p.caption { color: var(--gray-700); font-size: 13px;
+                        margin: 12px 0 0; }
+
+  /* Carryover */
+  .carryover { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .carryover .item { padding: 12px 16px; border-radius: 8px;
+                     background: var(--white); border: 1px solid var(--gray-300);
+                     border-left-width: 3px; display: flex; gap: 12px;
+                     align-items: baseline; }
+  .carryover .label { font-size: 11px; text-transform: uppercase;
+                      letter-spacing: 0.06em; color: var(--gray-700);
+                      font-weight: 600; min-width: 90px; }
+  .carryover .desc { flex: 1; font-size: 14px; }
+  .carryover .who { color: var(--gray-500); font-size: 13px; }
+  .carryover .item.in-review { border-left-color: var(--info); }
+  .carryover .item.blocked   { border-left-color: var(--warning); }
+  .carryover .item.slipped   { border-left-color: var(--gray-500); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="report">
+    <h1>[Team name, e.g. Acme — Engineering Status]</h1>
+    <span class="week">Week [N] · [Date range]</span>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="num">[14]</div>
+      <div class="label">PRs merged</div>
+      <div class="delta up">[+3 vs wk N-1]</div>
+    </div>
+    <div class="kpi">
+      <div class="num">[6]</div>
+      <div class="label">Deploys</div>
+      <div class="delta">[±0]</div>
+    </div>
+    <div class="kpi">
+      <div class="num">[1]</div>
+      <div class="label">Incidents</div>
+      <div class="delta down">[SEV-2 · 47m]</div>
+    </div>
+    <div class="kpi">
+      <div class="num">[3]</div>
+      <div class="label">Flaky tests fixed</div>
+      <div class="delta up">[suite now 99.1%]</div>
+    </div>
+  </section>
+
+  <h2>Highlights</h2>
+  <ul class="highlights">
+    <li><span><b>[关键事件 1]</b>。[一段具体说明：什么时候 ramp、出了什么问题或没出问题、影响范围。]</span></li>
+    <li><span><b>[关键事件 2 — 用具体数字]</b>。[例如 "Sync API p95 down 38%. Replacing per-task auth checks with a scoped batch lookup cut the hot path from 410ms to 255ms."]</span></li>
+    <li><span><b>[关键事件 3]</b>。[postmortem 链接 / 备注。]</span></li>
+  </ul>
+
+  <h2>Shipped</h2>
+  <table class="shipped">
+    <thead>
+      <tr><th>PR</th><th>Title</th><th>Author</th><th>Risk</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>#[4871]</td><td>[Title]</td><td>[Mira Okafor]</td><td><span class="risk-pill med">Med</span></td></tr>
+      <tr><td>#[4874]</td><td>[Title]</td><td>[Devon Park]</td><td><span class="risk-pill med">Med</span></td></tr>
+      <tr><td>#[4878]</td><td>[Title]</td><td>[Sam Reyes]</td><td><span class="risk-pill low">Low</span></td></tr>
+      <tr><td>#[4879]</td><td>[Title]</td><td>[Priya Anand]</td><td><span class="risk-pill high">High</span></td></tr>
+      <tr><td>#[4882]</td><td>[Title]</td><td>[Mira Okafor]</td><td><span class="risk-pill low">Low</span></td></tr>
+      <tr><td>#[4885]</td><td>[Title]</td><td>[Jules Tan]</td><td><span class="risk-pill low">Low</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Velocity</h2>
+  <div class="velocity">
+    <div class="chart">
+      <div class="bar"><div class="col" style="height: 0%"  data-v="0"></div><small>Mon</small></div>
+      <div class="bar"><div class="col" style="height: 25%" data-v="1"></div><small>Tue</small></div>
+      <div class="bar"><div class="col" style="height: 50%" data-v="2"></div><small>Wed</small></div>
+      <div class="bar"><div class="col" style="height: 75%" data-v="3"></div><small>Thu</small></div>
+      <div class="bar"><div class="col" style="height: 50%" data-v="2"></div><small>Fri</small></div>
+      <div class="bar"><div class="col" style="height: 25%" data-v="1"></div><small>Sat</small></div>
+      <div class="bar"><div class="col" style="height: 100%" data-v="4"></div><small>Sun</small></div>
+    </div>
+    <p class="caption">PRs merged per day. [一句话注解：哪天为什么尖峰或低谷。例如 "Thursday spike is the bulk-edit feature train (4 PRs landed together)."]</p>
+  </div>
+
+  <h2>Carryover</h2>
+  <div class="carryover">
+    <div class="item in-review">
+      <span class="label">In review</span>
+      <span class="desc">[具体工作 — 等谁/卡在哪]</span>
+      <span class="who">· [Owner name]</span>
+    </div>
+    <div class="item blocked">
+      <span class="label">Blocked</span>
+      <span class="desc">[具体工作 — 被什么 block]</span>
+      <span class="who">· [Owner]</span>
+    </div>
+    <div class="item slipped">
+      <span class="label">Slipped</span>
+      <span class="desc">[具体工作 — 为什么推迟]</span>
+      <span class="who">· [Owner]</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

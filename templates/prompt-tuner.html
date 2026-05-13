@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt 调参器 · 模板</title>
+<!--
+  prompt-tuner.html
+  用途：用户在调一个 prompt，要看变量代入后的实时填充效果。
+  左编辑模板，右实时预览 N 个样例，"Copy prompt" 出口。
+  替换 #samples 里的样例 + 默认模板。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         font-size: 15px; line-height: 1.55; color: #141413; background: #FAF9F5;
+         -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; }
+  :root {
+    --clay: #D97757; --slate: #141413; --ivory: #FAF9F5;
+    --white: #FFFFFF; --gray-100: #F0EEE6; --gray-300: #D1CFC5;
+    --gray-500: #87867F; --gray-700: #3D3D3A;
+    --success: #788C5D; --warning: #C78E3F; --danger: #B04A4A; --info: #5C7CA3;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  code { font-family: var(--font-mono); font-size: 0.9em;
+         background: var(--gray-100); padding: 1px 5px; border-radius: 3px; }
+
+  header.bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 12px 24px;
+    border-bottom: 1px solid var(--gray-300); background: var(--white);
+  }
+  header.bar h1 { font-size: 16px; font-weight: 500; margin: 0; }
+  header.bar small { color: var(--gray-500); margin-left: 12px; }
+  header.bar .actions { display: flex; gap: 8px; }
+  header.bar button { padding: 6px 14px; border-radius: 6px;
+                       font-size: 13px; font-weight: 500; cursor: pointer; }
+  header.bar .btn-primary { background: var(--slate); color: white; border: none; }
+  header.bar .btn-primary:hover { background: #2c2c29; }
+  header.bar .btn-ghost { background: transparent; color: var(--gray-700);
+                          border: 1px solid var(--gray-300); }
+  header.bar .btn-ghost:hover { background: var(--gray-100); }
+
+  .tip { padding: 8px 24px; background: rgba(217, 119, 87, 0.06);
+         font-size: 13px; color: var(--gray-700);
+         border-bottom: 1px solid var(--gray-300); }
+  .tip code { background: rgba(217, 119, 87, 0.15); color: var(--clay); }
+
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+         min-height: 0; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr;
+                                      grid-template-rows: 1fr 1fr; } }
+
+  .pane { display: flex; flex-direction: column; min-height: 0; }
+  .pane > .pane-head {
+    padding: 10px 24px; background: var(--gray-100);
+    border-bottom: 1px solid var(--gray-300);
+    font-size: 12px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--gray-700); font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .pane > .pane-head .meta { font-family: var(--font-mono);
+                              text-transform: none; letter-spacing: 0;
+                              color: var(--gray-500); font-weight: normal; }
+
+  .editor-pane { border-right: 1px solid var(--gray-300); }
+  textarea#tpl {
+    flex: 1; width: 100%; padding: 16px 24px; border: none; outline: none;
+    background: var(--white); resize: none;
+    font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6;
+    color: var(--slate);
+  }
+
+  .preview-pane > div.previews {
+    flex: 1; overflow: auto; padding: 16px; display: flex;
+    flex-direction: column; gap: 12px;
+  }
+  .sample {
+    background: var(--white); border: 1px solid var(--gray-300);
+    border-radius: 10px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .sample header {
+    display: flex; gap: 8px; align-items: center;
+    font-size: 12px; color: var(--gray-700);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .sample .badge {
+    padding: 2px 8px; border-radius: 4px; font-size: 11px;
+    background: var(--gray-100); color: var(--gray-700);
+  }
+  .sample .preview {
+    font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6;
+    white-space: pre-wrap; color: var(--slate); margin: 0;
+  }
+  .sample .slot {
+    background: rgba(92, 124, 163, 0.12); color: var(--info);
+    padding: 1px 4px; border-radius: 3px; font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div>
+    <h1>[Tuner title, e.g. Support reply prompt tuner]</h1>
+    <small>edit left · preview right</small>
+  </div>
+  <div class="actions">
+    <button class="btn-ghost" id="reset">Reset</button>
+    <button class="btn-primary" id="copy-tpl">Copy prompt</button>
+  </div>
+</header>
+
+<div class="tip">
+  Slots use <code>{{double_brace}}</code> syntax. Available:
+  <code id="slot-list">{{customer_name}} {{tone}} {{product}} {{issue}}</code>.
+</div>
+
+<main>
+
+  <section class="pane editor-pane">
+    <div class="pane-head">
+      <span>Template</span>
+      <span class="meta" id="tpl-meta">0 chars · ~0 tokens</span>
+    </div>
+    <textarea id="tpl" spellcheck="false">You are a friendly support agent for {{product}}.
+
+A customer named {{customer_name}} writes in with this issue:
+
+> {{issue}}
+
+Reply in a {{tone}} tone. Keep it under 4 sentences. Acknowledge the issue first, then give one concrete next step. If you need information you don't have, ask one specific question instead of guessing.</textarea>
+  </section>
+
+  <section class="pane preview-pane">
+    <div class="pane-head">
+      <span>Live preview · 3 sample tickets</span>
+    </div>
+    <div class="previews" id="previews"><!-- 由 JS 渲染 --></div>
+  </section>
+
+</main>
+
+<!-- 内嵌样例数据 -->
+<script type="application/json" id="samples">
+[
+  {
+    "label": "Frustrated · long-time user",
+    "customer_name": "Mira",
+    "tone": "calm and reassuring",
+    "product": "Acme Tasks",
+    "issue": "I've used Acme for three years and today every board I open shows 'failed to load' for ~10 seconds before working. It's making me look bad on demos."
+  },
+  {
+    "label": "Confused · new user",
+    "customer_name": "Devon",
+    "tone": "warm and step-by-step",
+    "product": "Acme Tasks",
+    "issue": "I signed up yesterday and I can't figure out how to share a board with my team. I tried the 'Invite' button but it asks for a workspace I haven't created."
+  },
+  {
+    "label": "Curious · power user",
+    "customer_name": "Priya",
+    "tone": "concise and technical",
+    "product": "Acme Tasks",
+    "issue": "Does the API support filtering tasks by a custom field? I see /v2/tasks?status=open works but ?customField.severity=high returns 400."
+  }
+]
+</script>
+
+<script>
+  const tplEl = document.getElementById('tpl');
+  const out = document.getElementById('previews');
+  const meta = document.getElementById('tpl-meta');
+  const samples = JSON.parse(document.getElementById('samples').textContent);
+  const initialTpl = tplEl.value;
+
+  function fillTemplate(tpl, data) {
+    // 把已知 slot 替换进去；未知 slot 以高亮形式保留
+    return tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+      const v = data[k];
+      if (v == null) return '<span class="slot">{{' + k + '}}</span>';
+      return v.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
+    });
+  }
+
+  function escape(s) {
+    return s.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
+  }
+
+  function render() {
+    // header meta
+    const chars = tplEl.value.length;
+    const tokens = Math.ceil(chars / 4); // 粗略估算
+    meta.textContent = chars + ' chars · ~' + tokens + ' tokens';
+
+    // 渲染 N 个样例
+    out.innerHTML = '';
+    samples.forEach(s => {
+      const sec = document.createElement('article');
+      sec.className = 'sample';
+      const filled = fillTemplate(escape(tplEl.value).replace(/&lt;span class=&quot;slot&quot;&gt;/g, '<span class="slot">').replace(/&lt;\/span&gt;/g, '</span>'), s);
+      sec.innerHTML = `
+        <header>
+          <span class="badge">${escape(s.label)}</span>
+          <span>· ${escape(s.customer_name)} · ${escape(s.tone)}</span>
+        </header>
+        <pre class="preview">${filled}</pre>
+      `;
+      out.appendChild(sec);
+    });
+  }
+
+  tplEl.addEventListener('input', render);
+  document.getElementById('reset').onclick = () => { tplEl.value = initialTpl; render(); };
+  document.getElementById('copy-tpl').onclick = async () => {
+    const btn = document.getElementById('copy-tpl');
+    try {
+      await navigator.clipboard.writeText(tplEl.value);
+      const old = btn.textContent;
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => { btn.textContent = old; }, 1500);
+    } catch (e) {
+      btn.textContent = 'Press Ctrl+C';
+      tplEl.select();
+    }
+  };
+
+  render();
+</script>
+</body>
+</html>
