@@ -1,6 +1,6 @@
 {
   "name": "html-effectiveness",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Agent Skill that teaches Cursor / Claude Code to output single-file HTML for spatial, parallel, comparable, or interactive content. 9 categories, 20 patterns, 9 ready-to-use templates. Inspired by Thariq Shihipar's 'unreasonable effectiveness of HTML'.",
   "bin": {
     "html-effectiveness": "./install.js"

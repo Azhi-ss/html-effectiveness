@@ -50,11 +50,83 @@ description: 让 agent 用单文件 HTML 替代 markdown 输出空间性、并�
 1. **读** 对应的 `../templates/{name}.html`（如有）作为骨架
 2. **嵌** 真实内容（不要 `Lorem ipsum`、不要 `User A`，要具体场景 + 真实姓名 + 真实数字）
 3. **检** 6 项产出约束（见下）
-4. **写** 到合适位置：
-   - 临时探索 / 对比：`~/Downloads/agent-{slug}-{timestamp}.html`
-   - 可入库的报告 / 计划：工作区的 `docs/`、`reports/`、`rfcs/` 之下
-   - 编辑器小工具：`~/Downloads/`，使用一次即弃
-5. **告** 用户完整路径与打开方式（`xdg-open` / `wslview` / `open` / 双击）
+4. **写** 到工作区（**永远在工作区内，不写 `~/Downloads/` / 不写 user home / 不写 `/tmp/`**）—— 见下面"输出位置"小节
+5. **告** 用户**相对工作区的路径**与打开方式（`xdg-open` / `wslview` / `open` / 双击）
+
+## 输出位置（强制约定）
+
+> **唯一规则：所有 HTML 输出都写到当前工作区里。** 不污染用户的 Downloads、不写 `/tmp/`、不写 home 目录。
+
+工作区根目录 = 用户当前 IDE / shell 打开的项目根（含 `.git/` 的目录，或 agent 启动时的 cwd）。下文中 `<ws>` 代表它。
+
+### 默认目录：`<ws>/.agent-html/`
+
+**所有"一次性消费"的产出**——临时对比、视觉风格探索、组件变体、动画沙盒、可点击流、PR 评审视图、模块图、概念解释器、所有编辑器小工具——都默认写到：
+
+```
+<ws>/.agent-html/{slug}-{YYYYMMDD-HHmm}.html
+```
+
+- `slug` 是简短英文标识符：`debounce-compare`、`auth-flow`、`task-card-anim`、`cycle-14-triage` 等
+- 时间戳避免覆盖同名前作
+- 把 `.agent-html/` 加进 `.gitignore`（仓库自带的 `.gitignore` 已包含此项），avoid 误提交
+
+每个子 skill 的默认位置：
+
+| 子 skill | 默认位置 |
+|---------|---------|
+| 01-explore: compare / 视觉方向 | `<ws>/.agent-html/compare-{slug}-{ts}.html` |
+| 02-review: diff (reviewer) / 模块图 | `<ws>/.agent-html/review-{slug}-{ts}.html` |
+| 03-design: 组件变体 | `<ws>/.agent-html/variants-{component}-{ts}.html` |
+| 04-proto: 动画沙盒 / 可点击流 | `<ws>/.agent-html/proto-{slug}-{ts}.html` |
+| 05-diagram: 流程图 / SVG 插图 | `<ws>/.agent-html/diagram-{slug}-{ts}.html` |
+| 07-research: 概念解释器 | `<ws>/.agent-html/concept-{topic}-{ts}.html` |
+| 09-editor: 拖拽板 / flag / prompt-tuner | `<ws>/.agent-html/editor-{slug}-{ts}.html` |
+
+### 例外：有"长期价值"的产出，提议升级到工作区文档目录
+
+下面这几类产出会被人**反复回看**或**进 PR/Wiki**——agent 应该提议把它们写到工作区的标准文档目录，而不是 `.agent-html/`。提议时给出**两个明确选项**让用户选：
+
+| 子 skill / 模板 | 提议位置（首选 → 备选） | 文件名 |
+|----------------|------------------------|--------|
+| 01-explore: **plan** (实现计划 / RFC) | `<ws>/rfcs/` → `<ws>/docs/rfcs/` → `<ws>/.agent-html/` | `{NNNN}-{slug}.html` |
+| 02-review: **PR writeup** (作者侧) | `<ws>/docs/prs/` → `<ws>/.agent-html/`（更常见做法是直接粘贴到 GitHub PR description） | `pr-{NNN}-{slug}.html` |
+| 03-design: **design tokens** | `<ws>/docs/design/` → `<ws>/.agent-html/` | `tokens.html` |
+| 05-diagram: **架构 flowchart** / 配图 | `<ws>/docs/architecture/` → `<ws>/docs/figures/` → `<ws>/.agent-html/` | `{slug}.html` |
+| 06-slides: deck | `<ws>/docs/slides/` → `<ws>/.agent-html/` | `{date}-{topic}.html` |
+| 07-research: feature explainer | `<ws>/docs/explainers/` → `<ws>/.agent-html/` | `{feature}.html` |
+| 08-report: **status** | `<ws>/reports/status/` → `<ws>/docs/status/` → `<ws>/.agent-html/` | `{YYYY-WW}.html` |
+| 08-report: **postmortem** | `<ws>/postmortems/` → `<ws>/docs/postmortems/` → `<ws>/.agent-html/` | `INC-{id}-{slug}.html` |
+
+### 路径选择决策树
+
+```
+用户请求 → 选目录的判断顺序：
+1. 用户在 prompt 里指定了路径？        → 用用户指定的，结束
+2. 工作区里已经有同类目录？           → 用现有的（保持仓库结构一致）
+   例：已有 docs/rfcs/ → plan 写这里
+3. 上表里这类产出有"首选 → 备选"？    → 提议首选（如果不存在就 mkdir -p）
+4. 否则                              → .agent-html/{slug}-{ts}.html
+```
+
+第 2 步的"已有目录"检测：在执行前用 `ls`/Glob 检查 `<ws>/{docs,rfcs,reports,postmortems}/` 是否存在，**如已存在就直接用**，不要在工作区里创建第二个并列名字的目录（比如已有 `rfcs/` 就别再开 `docs/rfcs/`）。
+
+### 报告给用户
+
+写完后**总是**给一个简短的两行确认：
+
+```
+✓ Saved to .agent-html/compare-debounce-20260514-1103.html (relative to /home/you/proj)
+  Open: xdg-open .agent-html/compare-debounce-20260514-1103.html
+```
+
+或在 WSL 上：
+
+```
+  Open: wslview .agent-html/compare-debounce-20260514-1103.html
+```
+
+路径**优先用工作区相对形式**——便于用户复制到 IDE 里直接 Cmd+Click 打开。完整绝对路径只在第一行尾部用括号附注。
 
 ## 6 项产出约束（每个 HTML 输出都必须满足）
 
@@ -79,7 +151,9 @@ description: 让 agent 用单文件 HTML 替代 markdown 输出空间性、并�
 | 引用 Tailwind / shadcn / Chart.js CDN | 内联 CSS，从 `shared/base.css` 复制需要的部分 |
 | 用 `Lorem ipsum` / `User A, User B` | 用具体场景 + 真实姓名 + 真实数字 |
 | 编辑器没有"复制结果"按钮 | 永远带导出按钮，把 UI 状态变成可粘贴文本 |
-| 输出 HTML 后用户找不到文件 | 总是告知绝对路径并演示打开方式 |
+| 输出 HTML 后用户找不到文件 | 总是给"工作区相对路径 + 打开命令"两行 |
+| 写到 `~/Downloads/` / `/tmp/` / user home / 任何工作区外 | **永远写工作区**——默认 `<ws>/.agent-html/`，长期价值的提议升级到 `docs/` `rfcs/` `reports/` `postmortems/` |
+| 在工作区已有 `rfcs/` 时还另建 `docs/rfcs/` | 先 `ls` 检测已有目录，复用，不并列 |
 | 不读子 skill 直接拍脑袋写 | 命中类别后**先读** `01-09/*/SKILL.md` 再动手 |
 
 ## 元信息

@@ -109,6 +109,22 @@ The skill **stays out of the way** for tasks that genuinely fit markdown:
 
 It only triggers when the output's _shape_ is spatial, parallel, comparable, interactive, or structured.
 
+## Where agent output lands
+
+All HTML the agent produces is written **inside your workspace** — never to `~/Downloads/`, never to `/tmp/`, never anywhere outside your project. There's exactly one rule:
+
+- **Default**: ephemeral output goes to `<workspace>/.agent-html/{slug}-{timestamp}.html`. Add `.agent-html/` to your `.gitignore` (the project's own [`.gitignore`](.gitignore) already does this) so one-shot artifacts don't pollute commits.
+- **Long-lived output** (implementation plans, status reports, postmortems, design tokens, feature explainers, slide decks) — the agent **proposes** writing to the matching standard doc directory instead, e.g. `<workspace>/rfcs/`, `<workspace>/reports/status/`, `<workspace>/postmortems/`, `<workspace>/docs/explainers/`. If a matching directory already exists in your repo it's reused; otherwise the agent asks before creating.
+
+Every save is reported as a workspace-relative path with the open command:
+
+```
+✓ Saved to .agent-html/compare-debounce-20260514-1103.html
+  Open: xdg-open .agent-html/compare-debounce-20260514-1103.html
+```
+
+The full ruleset (including the per-sub-skill default paths and the upgrade decision tree) lives in [`skills/SKILL.md`](skills/SKILL.md) under "输出位置（强制约定）".
+
 ## The 9 categories
 
 | Sub-skill | Use case | Templates |
@@ -267,11 +283,12 @@ html-effectiveness/
 
 ## Versioning
 
-Current: **v0.2.1**.
+Current: **v0.2.2**.
 
 - v0.1 (deprecated) — single-file SKILL.md monolith.
 - v0.2.0 — npm package + 9 sub-skills + 9 templates + `shared/`.
 - v0.2.1 — adds 3 templates (`design-tokens.html`, `animation.html`, `flowchart.html`) so all 9 sub-skills have at least one starter template; switches `install.js` to `fs.cpSync` and pins `engines.node ≥ 16.7.0`; documents `npx github:Azhi-ss/html-effectiveness` install path; rewrites the manual symlink instructions to avoid clobbering the source clone.
+- v0.2.2 — output-location convention: all agent-produced HTML now stays inside the workspace. Default ephemeral path is `<ws>/.agent-html/`; long-lived output (plans / reports / postmortems / explainers / etc.) gets proposed to the matching standard directory (`rfcs/`, `reports/`, `postmortems/`, `docs/…`) and reused if already present. No more `~/Downloads/` writes.
 
 Future versions will be backwards-compatible at the SKILL.md level so existing references keep working.
 
